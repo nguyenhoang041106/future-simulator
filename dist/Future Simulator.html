@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="model-version" content="1.0.0">
+<meta name="model-version" content="1.0.1">
 <title>Future Simulator</title>
 <style>
 :root {
@@ -288,7 +288,7 @@ answer counts only if it became known after that month.</p>
 years of one person can show that a forecast was badly off, never that it was right.</p>
     </div>
   </details>
-  <p class="quiet">Version 1.0.0. Works offline: the page is not allowed to load or send anything.</p>
+  <p class="quiet">Version 1.0.1. Works offline: the page is not allowed to load or send anything.</p>
 </section>
 <div id="tip" class="tip" hidden></div>
 <script>
@@ -1905,10 +1905,10 @@ function monthsCard(record, change) {
   };
   fill(firstEmpty);
   const filled = Object.keys(months).sort();
-  box.append(form, error, filled.length ? el('details', { class: 'table' }, el('summary', {}, `Months filled in: ${filled.length}`), el('div', { class: 'scroll' }, el('table', {},
+  box.append(form, error, ...(filled.length ? [el('details', { class: 'table' }, el('summary', {}, `Months filled in: ${filled.length}`), el('div', { class: 'scroll' }, el('table', {},
     el('thead', {}, el('tr', {}, el('th', {}, 'Month'), MEASURES.map((q) => el('th', { class: 'n' }, TITLES[q.key])), el('th', {}, ''))),
     el('tbody', {}, filled.map((t) => el('tr', {}, el('td', {}, monthLabel(monthIndex(t))), MEASURES.map((q) => el('td', { class: 'n' }, months[t][q.key] === undefined ? '' : short(months[t][q.key], q.digits))),
-      el('td', {}, button('Change', () => { fill(t); form.querySelector('input').focus(); }, { class: 'link', 'aria-label': `Change ${monthLabel(monthIndex(t))}` })))))))) : null);
+      el('td', {}, button('Change', () => { fill(t); form.querySelector('input').focus(); }, { class: 'link', 'aria-label': `Change ${monthLabel(monthIndex(t))}` }))))))))] : []));
   const answers = record.happened.events, answer = (key, e) => { const next = { ...answers }; if (e) next[key] = e; else delete next[key]; change({ ...record, happened: { ...record.happened, events: next } }); };
   box.append(el('h4', {}, 'Questions with a yes or a no'), el('p', { class: 'quiet' }, 'Answer when you know for certain, with the month you found out.'), ...EVENTS.map(({ key, label }) => {
     const e = answers[key];

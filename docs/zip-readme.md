@@ -1,4 +1,4 @@
-# Future Simulator 1.0.0
+# Future Simulator 1.0.1
 
 One web page that plays out 2027 and 2028 thousands of times from ranges you set, and shows how the results spread: savings, income, grades, a first job, and funded master's places. It compares choices, ranks what matters most, keeps a forecast and checks it against what happened. It works offline and nothing needs installing.
 

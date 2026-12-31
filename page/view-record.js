@@ -46,10 +46,10 @@ function monthsCard(record, change) {
   };
   fill(firstEmpty);
   const filled = Object.keys(months).sort();
-  box.append(form, error, filled.length ? el('details', { class: 'table' }, el('summary', {}, `Months filled in: ${filled.length}`), el('div', { class: 'scroll' }, el('table', {},
+  box.append(form, error, ...(filled.length ? [el('details', { class: 'table' }, el('summary', {}, `Months filled in: ${filled.length}`), el('div', { class: 'scroll' }, el('table', {},
     el('thead', {}, el('tr', {}, el('th', {}, 'Month'), MEASURES.map((q) => el('th', { class: 'n' }, TITLES[q.key])), el('th', {}, ''))),
     el('tbody', {}, filled.map((t) => el('tr', {}, el('td', {}, monthLabel(monthIndex(t))), MEASURES.map((q) => el('td', { class: 'n' }, months[t][q.key] === undefined ? '' : short(months[t][q.key], q.digits))),
-      el('td', {}, button('Change', () => { fill(t); form.querySelector('input').focus(); }, { class: 'link', 'aria-label': `Change ${monthLabel(monthIndex(t))}` })))))))) : null);
+      el('td', {}, button('Change', () => { fill(t); form.querySelector('input').focus(); }, { class: 'link', 'aria-label': `Change ${monthLabel(monthIndex(t))}` }))))))))] : []));
   const answers = record.happened.events, answer = (key, e) => { const next = { ...answers }; if (e) next[key] = e; else delete next[key]; change({ ...record, happened: { ...record.happened, events: next } }); };
   box.append(el('h4', {}, 'Questions with a yes or a no'), el('p', { class: 'quiet' }, 'Answer when you know for certain, with the month you found out.'), ...EVENTS.map(({ key, label }) => {
     const e = answers[key];

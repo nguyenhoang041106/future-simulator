@@ -1,6 +1,11 @@
-# Result: Future Simulator 1.0.0
+# Result: Future Simulator 1.0.1
 
-Finished 31 December 2026, in three stages. This is the last one.
+Finished 31 December 2026, in three stages. Version 1.0.1 is from 1 January 2027.
+
+## New in 1.0.1
+
+From January 2027 on, the word "null" stood under "Write down what happened" until the first month was filled in. It is gone.
+Nothing else changed. The numbers, the saved files and the notes are the same as in 1.0.0.
 
 ## What works
 
@@ -18,6 +23,7 @@ Finished 31 December 2026, in three stages. This is the last one.
 | Test | Result |
 |---|---|
 | Automatic tests against answers known by hand or by formula | 134 of 134 pass |
+| The same tests and the finished page in Edge on a Windows test machine of GitHub, every visible button pressed | All pass, nothing asked from the internet |
 | A second version of the model, written separately in Python | 38 input sets and 1,634 figures agree as closely as chance allows |
 | The finished page driven in Chromium on Linux: buttons, files, charts by mouse and keyboard, light and dark, phone width | 25 of 25 checks pass |
 | Mistakes put into the code on purpose, over all three stages | 144 of 144 are caught, after tests were added for the ones that first slipped through |
@@ -28,7 +34,7 @@ The page asked for no other address in any of these checks. The reports are in `
 
 ## What was not tested
 
-- Windows, Edge, Firefox and Safari.
+- Your own laptop. The Windows check ran on a test machine. Firefox and Safari were not tried.
 - Obsidian itself. The note was checked as plain Markdown.
 - A real `money-summary.json`. The example follows the written format, not a file from the finished money cockpit.
 - Real numbers, and a forecast against real months.

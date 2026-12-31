@@ -26,7 +26,7 @@ not that anyone's real chance is 16%.
 - The programme and job chances are guesses. No official acceptance rates were found.
 - 135 tests check the maths against answers known by hand or by formula, and a second version of the
   model, written separately in Python, agrees with the first.
-- It was tested in Chromium on Linux, not yet on Windows, in Edge, Firefox or Safari.
+- It was tested in Chromium on Linux and in Edge on a Windows test machine, not in Firefox or Safari.
 - It leaves out inflation, interest, life abroad and bad luck that arrives together, so real spreads
   are likely wider. [docs/MODEL.md](docs/MODEL.md) describes the whole model, and
   [docs/zip-result.md](docs/zip-result.md) lists what was tested, the choices made and the open points.
