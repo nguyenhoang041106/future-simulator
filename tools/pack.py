@@ -1,6 +1,6 @@
-"""Packs the built page, the read-me and the committed sources into a ZIP.
+"""Packs the built page, the guide, the read-me, the test reports and the committed sources into a ZIP.
 
-Usage: python3 tools/pack.py <folder for the ZIP>
+Usage: python3 tools/pack.py <folder for the ZIP> <folder with the test reports>
 """
 import json, pathlib, subprocess, sys, zipfile, io
 
@@ -14,13 +14,19 @@ if git("status", "--porcelain").strip():
 
 version = json.loads((root / "package.json").read_text())["version"]
 top = f"Future Simulator {version}"
+reports = pathlib.Path(sys.argv[2])
 target = pathlib.Path(sys.argv[1]) / f"{top}.zip"
 source = zipfile.ZipFile(io.BytesIO(git("archive", "--format=zip", "HEAD")))
 with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as out:
-    out.writestr(f"{top}/READ ME.txt", (root / "docs/READ ME.txt").read_text(encoding="utf-8").replace("\n", "\r\n"))
-    out.write(root / "LICENSE", f"{top}/LICENSE.txt")
-    out.write(root / "dist/Future Simulator.html", f"{top}/Future Simulator.html")
-    out.write(root / "examples/example-student.json", f"{top}/Example inputs.json")
+    for name in ("Future Simulator.html", "Guide.html"):
+        out.write(root / "dist" / name, f"{top}/{name}")
+    for inside, name in {"docs/zip-readme.md": "README.md", "docs/zip-result.md": "RESULT.md", "LICENSE": "LICENSE.txt", "upgrade-rules.json": "upgrade-rules.json",
+                         "examples/example-student.json": "examples/Example inputs.json", "examples/Example note.md": "examples/Example note.md",
+                         "examples/Example money-summary.json": "examples/Example money-summary.json"}.items():
+        out.write(root / inside, f"{top}/{name}")
+    for report in sorted(reports.iterdir()):
+        if report.is_file():
+            out.write(report, f"{top}/test-report/{report.name}")
     for name in source.namelist():
         if not name.endswith("/"):
             out.writestr(f"{top}/Source code/{name}", source.read(name))

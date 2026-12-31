@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { buildPage, markdownToHtml, inputsDocument } from '../tools/build.js';
+import { readFileSync } from 'node:fs';
+import { buildPage, buildGuide, markdownToHtml, inputsDocument } from '../tools/build.js';
 import { INPUTS } from '../src/registry.js';
 
 const page = buildPage();
@@ -33,4 +34,25 @@ test('the small markdown reader covers what the documents use', () => {
 test('the input document lists every input', () => {
   const doc = inputsDocument();
   for (const i of INPUTS) assert.ok(doc.includes('`' + i.id + '`'), i.id);
+});
+
+test('the guide is one offline file with its pictures inside', () => {
+  const html = buildGuide(), text = readFileSync(new URL('../docs/GUIDE.md', import.meta.url), 'utf8');
+  const wanted = [...text.matchAll(/!\[([^\]]+)\]\(pictures\/([\w-]+\.png)\)/g)], images = [...html.matchAll(/<img width="\d+" src="data:image\/png;base64,([^"]+)" alt="([^"]+)">/g)];
+  assert.ok(wanted.length >= 6);
+  assert.deepEqual(images.map((m) => m[2]), wanted.map((m) => m[1]));
+  images.forEach((m, k) => assert.deepEqual(Buffer.from(m[1], 'base64'), readFileSync(new URL(`../docs/pictures/${wanted[k][2]}`, import.meta.url))));
+  assert.equal((html.match(/<h1>/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /https?:\/\/|<script|\{\{|!\[/);
+  assert.match(html, /default-src 'none'/);
+});
+
+test('the guide only names buttons, tabs and inputs that the page has', () => {
+  const page = buildPage(), known = (words) => page.includes(words) || INPUTS.some((i) => i.label === words);
+  const guide = readFileSync(new URL('../docs/GUIDE.md', import.meta.url), 'utf8');
+  const bold = [...guide.matchAll(/\*\*([^*]+)\*\*/g)].map((m) => m[1]);
+  assert.ok(bold.length >= 12);
+  assert.deepEqual(bold.filter((w) => !known(w)), []);
+  const first = guide.split('Where to find the ten:')[1].split('When you are done')[0].split('\n').filter((l) => l.startsWith('| ')).slice(1).map((l) => l.split('|')[1].trim());
+  assert.deepEqual(first, INPUTS.filter((i) => i.first).sort((a, b) => a.first - b.first).map((i) => i.label));
 });

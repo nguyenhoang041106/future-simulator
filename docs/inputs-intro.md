@@ -40,6 +40,26 @@ Rules:
   `apply` is true or false, `chance` is a range in percent, and `minGrade`,
   `graduateBy`, `note` and `source` may be left out.
 
+## A money file instead
+
+"Load inputs" also takes a `money-summary.json`, and reads only this much of it:
+
+    {
+      "format": "money-summary",
+      "version": 1,
+      "generated": "2026-12-31",
+      "currency": "VND",
+      "months": [{ "month": "2026-10", "spending": 5600000 }]
+    }
+
+- Amounts are in VND, not in millions. At least three whole months need spending above 0.
+- Months that were not over on the day in `generated` do not count, and at most the last
+  twelve do.
+- `money.living` becomes the lowest, the middle and the highest month. Anything else in the
+  file is ignored.
+
+## The inputs
+
 In the lists below, **Basis** says where the example value comes from: *example*
 belongs to a made-up student, *guess* has not been measured by anyone we found, and
 *sourced* has a published figure behind it, linked on the page.

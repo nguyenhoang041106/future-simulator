@@ -243,8 +243,13 @@ await Promise.all([
   check('fits a phone without sideways scrolling', async (page) => {
     for (const g of await page.locator('.group').all()) await g.evaluate((d) => { d.open = true; });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page scrolls sideways');
+    const near = await page.evaluate(() => [...document.querySelectorAll('#output svg')].flatMap((svg) => {
+      const months = [...svg.querySelectorAll('text')].filter((t) => /^(Jan|Apr|Jul|Oct)/.test(t.textContent)).map((t) => t.getBoundingClientRect());
+      return months.slice(1).map((b, k) => b.left - months[k].right).filter((gap) => gap < 6);
+    }));
+    assert.deepEqual(near, [], 'month names run into each other');
     await picture(page, 'phone');
-  }, { viewport: { width: 390, height: 844 } }),
+  }, { viewport: { width: 360, height: 800 } }),
   check('a changed input is marked as yours and moves the result', async (page) => {
     const before = await page.locator('.endings li').nth(1).innerText();
     await show(page, 'plan.jobApplications');

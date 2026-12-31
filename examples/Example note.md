@@ -198,4 +198,4 @@ Three numbers are the lowest, the most likely and the highest value. "Example" b
 | Savings on 31 August 2028 | 40 million VND | Example |
 | Final grade average | 7.5 out of 10 | Example |
 
-Made with Future Simulator 0.2.0, seed 1. The page cannot read this note. To go on from here later, press "Save inputs" as well and load that file.
+Made with Future Simulator 1.0.0, seed 1. The page cannot read this note. To go on from here later, press "Save inputs" as well and load that file.

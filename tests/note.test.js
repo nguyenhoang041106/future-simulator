@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeNote, noteName, plainText, valueText } from '../src/note.js';
+import { makeNote, noteName, dayText, plainText, valueText } from '../src/note.js';
 import { INPUTS, BY_ID, MONTHS, exampleInputs } from '../src/registry.js';
 import { runMany } from '../src/model.js';
 import { summarise, mainResults } from '../src/summary.js';
@@ -49,6 +49,7 @@ test('main results leave out what cannot happen', () => {
   assert.match(labels({}), /internship.*funded offer.*cash to leave/);
   assert.doesNotMatch(labels({ apply: 'none' }), /funded offer|cash/); assert.doesNotMatch(labels({ 'plan.internshipApplications': 0 }), /internship/);
   assert.deepEqual(mainResults(s, inputs).slice(0, 4).map((r) => r.share), [s.goals.savings, s.goals.income, s.goals.grade, s.belowZero]);
+  assert.deepEqual(mainResults(s, inputs).slice(4).map((r) => r.share), [s.internship, s.anyOffer, s.shortOfCash]);
 });
 
 test('the course over time shows eight quarter ends with low, middle and high', () => {
@@ -80,6 +81,7 @@ test('a difference is put in words by its size and certainty', () => {
   assert.deepEqual(tellDifference(share, d(0.123, 0.02, 0.15, 0.027)), { text: '+12.3 ± 2', versions: 'new in 15, gone in 3' });
   assert.deepEqual(tellDifference(amount, d(-4, 1, 0.1, 0.9)), { text: '−4 ± 1', versions: 'higher in 10, lower in 90' });
   assert.equal(tellDifference(amount, d(1, 2, 0.5, 0.5)).text, 'no clear difference');
+  assert.equal(tellDifference(amount, d(3, 0.001, 0.9, 0)).text, '+3 ± 0.1'); // never shown as exactly nothing
   assert.equal(tellDifference(amount, d(0.01, 0.001, 0.9, 0)).text, 'less than 0.1 apart');
 });
 
@@ -94,6 +96,8 @@ test('the ranking names the first three unknowns and choices that clearly move e
     want.forEach((w, k) => assert.deepEqual(found[k].slice(2), [`${plainText(w.lowText)} → ${plainText(w.highText)}${w.unit ? ` ${w.unit}` : ''}`, `${say(w.results[key].low)} → ${say(w.results[key].high)}`]));
   }
   assert.doesNotMatch(makeNote(base), /What matters most/);
+  const unclear = r.rows.map((x) => ({ ...x, results: Object.fromEntries(Object.entries(x.results).map(([k, v]) => [k, { ...v, clear: k !== 'job' && v.clear }])) }));
+  assert.match(section(makeNote({ ...base, rank: unclear }), 'What matters most'), /job[^\n]*\n\nNothing clearly moves this result\./);
 });
 
 test('programmes and the chance they rest on are listed, marked as guesses', () => {
@@ -127,6 +131,8 @@ test('a value in words', () => {
   assert.equal(valueText(BY_ID['money.living'], { low: 5, likely: 6, high: 7.5 }), '5 / 6 / 7.5 million VND a month');
   assert.equal(valueText(BY_ID['money.living'], { low: 6, likely: 6, high: 6 }), '6 million VND a month');
   assert.equal(valueText(BY_ID['money.start'], -2.5), '-2.5 million VND');
+  assert.equal(valueText(BY_ID['money.living'], { low: 6, likely: 6, high: 7 }), '6 / 6 / 7 million VND a month');
+  assert.equal(dayText('2027-01-01'), '1 January 2027'); // also west of Greenwich, where that moment is still December
   const pick = INPUTS.find((i) => i.kind === 'pick'); assert.equal(valueText(pick, pick.options[1][0]), pick.options[1][1]);
   const month = INPUTS.find((i) => i.kind === 'month'); assert.equal(valueText(month, '2028-02'), 'February 2028');
   assert.match(valueText(BY_ID.terms, inputs.terms), /January 2027|February 2027/);
@@ -139,6 +145,7 @@ test('names that were typed in cannot become links, tags, comments, code or tabl
   assert.ok(!/[\n\r]/.test(out));
   for (const c of ['|', '[', ']', '#', '%', '`', '*', '_', '<', '>', '$', '=', '~', '^']) for (let at = out.indexOf(c); at >= 0; at = out.indexOf(c, at + 1)) assert.equal(out[at - 1], '\\', `${c} at ${at} in ${out}`);
   assert.equal(plainText('Phạm Thị Hồng, 50% & "ok"'), 'Phạm Thị Hồng, 50% & "ok"');
+  assert.equal(plainText('a\r\nb\t c'), 'a b c');
   assert.equal(plainText('x\u0000\u202Ey'), 'xy');
   assert.equal(plainText('https://a.example/b www.b.example'), 'https\\://a.example/b www\\.b.example');
   const v = withChanges(inputs, {}); v.programmes = [{ ...v.programmes[0], name: nasty, apply: true }]; const r = runMany(v, { versions: 200, seed: 1 });

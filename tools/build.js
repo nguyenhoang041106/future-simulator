@@ -14,11 +14,13 @@ const inline = (s) => s.split(/(`[^`]+`)/).map((part) => (part.startsWith('`') &
   ? `<code>${escape(part.slice(1, -1))}</code>`
   : escape(part).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>'))).join('');
 
-export function markdownToHtml(text) {
+export function markdownToHtml(text, { shift = 1, picture } = {}) {
   return text.replace(/^\n+|\s+$/g, '').split(/\n\s*\n/).map((block) => {
     const lines = block.split('\n');
     const heading = /^(#+) (.*)$/.exec(block);
-    if (heading) return `<h${heading[1].length + 1}>${inline(heading[2])}</h${heading[1].length + 1}>`;
+    if (heading) return `<h${heading[1].length + shift}>${inline(heading[2])}</h${heading[1].length + shift}>`;
+    const image = /^!\[([^\]]+)\]\(([^)]+)\)$/.exec(block);
+    if (image && picture) return picture(escape(image[1]), image[2]);
     if (lines.every((l) => l.startsWith('    '))) return `<pre><code>${escape(lines.map((l) => l.slice(4)).join('\n'))}</code></pre>`;
     if (lines[0].startsWith('|')) {
       const row = (l, tag) => `<tr>${l.split('|').slice(1, -1).map((c) => `<${tag}>${inline(c.trim())}</${tag}>`).join('')}</tr>`;
@@ -46,6 +48,15 @@ export function buildPage() {
   return read('page/template.html').replace(/\{\{(\w+)\}\}/g, (_, k) => parts[k]);
 }
 
+export function buildGuide() {
+  const picture = (alt, path) => {
+    const png = readFileSync(new URL(`docs/${path}`, root));
+    return `<img width="${Math.round(png.readUInt32BE(16) / 2)}" src="data:image/png;base64,${png.toString('base64')}" alt="${alt}">`; // taken at double size
+  };
+  const parts = { GUIDE: markdownToHtml(read('docs/GUIDE.md'), { shift: 0, picture }), VERSION: JSON.parse(read('package.json')).version };
+  return read('page/guide.html').replace(/\{\{(\w+)\}\}/g, (_, k) => parts[k]);
+}
+
 export function inputsDocument() {
   const show = (v) => (typeof v === 'object' && !Array.isArray(v) ? `${v.low} / ${v.likely} / ${v.high}` : Array.isArray(v) ? 'a list, see below' : String(v));
   const what = { number: 'number', whole: 'whole number', range: 'range', month: 'month', pick: 'one word', terms: 'list of terms', programmes: 'list of programmes' };
@@ -57,8 +68,9 @@ export function inputsDocument() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   mkdirSync(new URL('dist/', root), { recursive: true });
   writeFileSync(new URL('dist/Future Simulator.html', root), buildPage());
+  writeFileSync(new URL('dist/Guide.html', root), buildGuide());
   writeFileSync(new URL('docs/INPUTS.md', root), inputsDocument());
   mkdirSync(new URL('examples/', root), { recursive: true });
   writeFileSync(new URL('examples/example-student.json', root), writeFile({ name: 'Example student (made up)', inputs: exampleInputs(), yours: [] }));
-  console.log('Built dist/Future Simulator.html, docs/INPUTS.md and examples/example-student.json');
+  console.log('Built dist/Future Simulator.html, dist/Guide.html, docs/INPUTS.md and examples/example-student.json');
 }

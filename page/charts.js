@@ -66,7 +66,7 @@ function frame(card, { height = 210, low, high, format, label, paint }) {
 }
 
 function monthAxis(svg, { width, height, m }, x) {
-  const every = width < 560 ? 6 : 3;
+  const every = width < 440 ? 12 : width < 560 ? 6 : 3;
   for (let k = 0; k < MONTHS; k += every) draw(svg, 'text', { x: x(k), y: height - 6, 'text-anchor': k ? 'middle' : 'start' }, k % 12 ? monthLabel(k).slice(0, 3) : monthLabel(k));
 }
 
