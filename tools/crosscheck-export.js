@@ -1,9 +1,10 @@
-// Writes the example inputs and a set of random input sets, with this engine's results,
-// for tools/crosscheck.py to compare with its own separate version of the model.
+// Writes the example inputs, a set of random input sets, and the settings behind large moves in the ranking,
+// each with this engine's results, for tools/crosscheck.py to compare with its own separate version of the model.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { INPUTS, exampleInputs } from '../src/registry.js';
 import { checkInputs, monthText } from '../src/inputs.js';
 import { runMany } from '../src/model.js';
+import { moves } from '../src/rank.js';
 
 const VERSIONS = 40000;
 let s = 20270101;
@@ -48,7 +49,13 @@ const summary = (run) => {
   return out;
 };
 
-const sets = [exampleInputs(), ...Array.from({ length: 24 }, shake)];
+// Both ends of these moves, as the ranking and the plans make them.
+const LARGE = ['programmes:chance', 'programmes:apply', 'money.living', 'tutoring.price', 'job.chanceEach', 'plan.students', 'plan.preference:job'];
+const large = moves(exampleInputs()).filter((m) => LARGE.includes(m.key));
+if (large.length !== LARGE.length) throw new Error(`Moves not found: ${LARGE.filter((k) => !large.some((m) => m.key === k))}`);
+const ends = large.flatMap((m) => [m.low, m.high]).filter((e) => !e.same).map((e) => e.inputs);
+
+const sets = [exampleInputs(), ...Array.from({ length: 24 }, shake), ...ends];
 for (const v of sets) { const { errors } = checkInputs(v); if (errors.length) throw new Error(JSON.stringify(errors)); }
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/crosscheck.json', JSON.stringify(sets.map((inputs, k) => ({ inputs, result: summary(runMany(inputs, { versions: VERSIONS, seed: 100 + k })) }))));

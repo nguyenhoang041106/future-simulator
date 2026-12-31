@@ -1,6 +1,6 @@
 {
   "name": "future-simulator",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Offline page that plays out thousands of versions of 2027 and 2028 from ranges you can edit.",
   "type": "module",
   "private": true,

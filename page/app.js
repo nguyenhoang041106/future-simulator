@@ -5,18 +5,27 @@ import { compile, emptyRun, fillRun } from '../src/model.js';
 import { summarise, pickVersion } from '../src/summary.js';
 import { histogram, outOf100, samplingError } from '../src/stats.js';
 import { story, assumptionRows, short } from '../src/story.js';
+import { $, app, card, examplePlans, million, outOf, numberField, monthField, rangeFields, valueFields } from './shared.js';
+import { drawCompare } from './view-compare.js';
+import { drawRank } from './view-rank.js';
+import { drawRecord } from './view-record.js';
+import { parseRecord, writeRecord, emptyRecord } from '../src/record.js';
 import { el, showTip, hideTip, fanChart, lineChart, columnChart, tableView } from './charts.js';
 
 const KEY = 'future-simulator';
-const $ = (id) => document.getElementById(id);
-const app = { inputs: exampleInputs(), yours: new Set(), name: 'My inputs', seed: 1, versions: 10000, shown: null, job: 0, timer: 0, look: { state: 0, place: 0.5, run: -1 } };
-const million = (x) => `${short(x)} million`;
-const outOf = (x) => `${outOf100(x)} out of 100`;
+const RECORD_KEY = 'future-simulator-record';
 
 // --- Keeping, loading and saving -------------------------------------------------
 
 function keep() {
-  try { localStorage.setItem(KEY, JSON.stringify({ file: writeFile({ name: app.name, inputs: app.inputs, yours: [...app.yours] }), seed: app.seed, versions: app.versions })); } catch { /* private window or full: the page still works */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ file: writeFile(snapshot()), seed: app.seed, versions: app.versions })); } catch { /* private window or full: the page still works */ }
+}
+
+// While an input is half typed, the last inputs that worked are the ones worth keeping.
+function keepPlans() {
+  const typed = app.inputs;
+  if (checkInputs(typed).errors.length) app.inputs = app.shown.inputs;
+  keep(); app.inputs = typed;
 }
 
 function restore() {
@@ -29,34 +38,58 @@ function restore() {
   } catch { /* nothing usable was kept */ }
 }
 
-function use(file) { app.inputs = file.inputs; app.yours = new Set(file.yours); app.name = file.name || app.name; }
+function use(file) { app.inputs = file.inputs; app.yours = new Set(file.yours); app.name = file.name || app.name; if (file.plans) app.plans = file.plans; }
 
-function tell(text, before) {
+function tell(text, undo) {
   const box = $('message');
   box.replaceChildren(text, ' ');
-  if (before) box.append(el('button', { class: 'link', type: 'button', onclick: () => { use(before); tell('Your earlier inputs are back.'); drawForm(); schedule(0); } }, 'Undo'));
+  if (undo) box.append(el('button', { class: 'link', type: 'button', onclick: undo }, 'Undo'));
   box.append(' ', el('button', { class: 'link', type: 'button', onclick: () => { box.hidden = true; } }, 'Close'));
   box.hidden = false;
 }
 
-const snapshot = () => ({ inputs: structuredClone(app.inputs), yours: [...app.yours], name: app.name });
+// Replaces the inputs and offers the way back.
+function swap(file, text) {
+  const before = snapshot();
+  use(file); drawForm(); schedule(0);
+  tell(text, () => { use(before); tell('Your earlier inputs are back.'); drawForm(); schedule(0); });
+}
+
+const snapshot = () => ({ inputs: structuredClone(app.inputs), yours: [...app.yours], name: app.name, plans: structuredClone(app.plans) });
 
 async function loadFile(file) {
-  const before = snapshot();
   try {
-    const loaded = parseFile(await file.text(), app.inputs, [...app.yours]);
-    use(loaded);
-    tell([`Loaded ${file.name}.`, ...loaded.notes].join('\n'), before);
-    drawForm(); schedule(0);
+    const text = await file.text();
+    if (/"format"\s*:\s*"future-simulator-record"/.test(text)) {
+      const before = app.record, { record, notes } = parseRecord(text, before);
+      keepRecord(record); setView('record');
+      tell([`Loaded ${file.name}.`, ...notes].join('\n'), () => { keepRecord(before); tell('Your earlier record is back.'); drawView(); });
+      return;
+    }
+    const loaded = parseFile(text, app.inputs, [...app.yours]);
+    swap(loaded, [`Loaded ${file.name}.`, ...loaded.notes].join('\n'));
   } catch (e) { tell(`${file.name} was not loaded. ${e.message}`); }
+}
+
+function download(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  el('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 function saveFile() {
   const { errors } = checkInputs(app.inputs);
   if (errors.length) { tell('Not saved yet: fix the inputs marked in red first.'); return; }
-  const url = URL.createObjectURL(new Blob([writeFile(snapshot())], { type: 'application/json' }));
-  el('a', { href: url, download: 'future-simulator-inputs.json' }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  download(writeFile(snapshot()), 'future-simulator-inputs.json');
+}
+
+function keepRecord(record) {
+  app.record = record;
+  try { localStorage.setItem(RECORD_KEY, writeRecord(record)); } catch { tell('This browser did not keep the record. Use "Save the record" before you close the page.'); }
+}
+
+function restoreRecord() {
+  try { const kept = localStorage.getItem(RECORD_KEY); app.record = kept ? parseRecord(kept, emptyRecord()).record : emptyRecord(); } catch { /* start empty */ }
 }
 
 // --- The form ----------------------------------------------------------------------
@@ -64,19 +97,6 @@ function saveFile() {
 const BADGE = { example: 'Example', guess: 'Guess', sourced: 'Has a source' };
 const BADGE_HELP = { example: 'Belongs to a made-up student', guess: 'Nobody we found has measured this', sourced: 'Based on a published figure, linked below', yours: 'You set or confirmed this' };
 const rowId = (id) => `in-${id.replace(/\W/g, '-')}`;
-
-function numberField(label, value, put, wide) {
-  return el('label', {}, label, el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', class: wide ? 'wide' : '', value: Number.isFinite(value) ? String(value) : '', oninput: (e) => put(parseNumber(e.target.value)) }));
-}
-
-function monthField(label, value, put, none) {
-  const chosen = value ? monthIndex(value) : -1, last = Math.max(35, chosen);
-  const options = Array.from({ length: last + 1 }, (_, k) => el('option', { value: monthText(k), selected: k === chosen }, monthLabel(k)));
-  if (none) options.unshift(el('option', { value: '', selected: chosen < 0 }, none));
-  return el('label', {}, label, el('select', { onchange: (e) => put(e.target.value || null) }, options));
-}
-
-const rangeFields = (v, changed) => [['low', 'Lowest'], ['likely', 'Most likely'], ['high', 'Highest']].map(([k, t]) => numberField(t, v[k], (x) => { v[k] = x; changed(); }));
 
 function termsEditor(list, changed, redraw) {
   const names = (t) => el('label', { style: 'flex:1 1 100%' }, 'Name', el('input', { type: 'text', class: 'wide', maxlength: 80, value: t.name, oninput: (e) => { t.name = e.target.value; changed(); } }));
@@ -120,18 +140,14 @@ function drawRow(input) {
   const changed = () => { app.yours.add(id); mark(); drawBasis(); drawCounts(); schedule(); };
   const redraw = () => row.replaceWith(drawRow(input));
   const set = (x) => { app.inputs[id] = x; changed(); };
-  const v = app.inputs[id], unit = input.unit ? el('span', { class: 'unit' }, input.unit) : null;
+  const v = app.inputs[id];
   act.addEventListener('click', () => {
     if (app.yours.has(id)) { app.inputs[id] = structuredClone(input.value); app.yours.delete(id); redraw(); drawBasis(); drawCounts(); schedule(0); $(rowId(id)).querySelector('.act').focus(); } else changed();
   });
   act.classList.add('act');
-  const fields = {
-    number: () => [numberField('Value', v, set), unit], whole: () => [numberField('Value', v, set), unit],
-    range: () => [rangeFields(v, changed), unit], month: () => [monthField('Month', v, set)],
-    pick: () => [el('label', {}, 'Choice', el('select', { onchange: (e) => set(e.target.value) }, input.options.map(([k, t]) => el('option', { value: k, selected: k === v }, t))))],
-  }[input.kind];
+  const fields = valueFields(input, v, set);
   row.append(el('div', { class: 'head' }, el('span', { class: 'name' }, input.label), badge));
-  if (fields) row.append(el('div', { class: 'fields' }, fields()));
+  if (fields) row.append(el('div', { class: 'fields' }, fields));
   if (input.help) row.append(el('p', { class: 'help' }, input.help));
   if (input.source) row.append(el('p', { class: 'help' }, 'Source: ', el('a', { href: input.source[1], target: '_blank', rel: 'noreferrer noopener' }, input.source[0])));
   if (input.kind === 'terms') row.append(...termsEditor(v, changed, redraw).filter(Boolean));
@@ -175,7 +191,7 @@ function drawBasis() {
 
 function schedule(wait = 250) {
   clearTimeout(app.timer);
-  app.job++; // whatever is still running is out of date
+  app.job++; app.viewJob++; // whatever is still running is out of date
   app.timer = setTimeout(start, wait);
 }
 
@@ -184,7 +200,7 @@ function start() {
   box.replaceChildren(...(errors.length ? [el('p', {}, el('strong', {}, 'The results below still use your last valid inputs. Fix these:'))] : []),
     ...errors.map((e) => el('p', {}, el('button', { type: 'button', class: 'link', onclick: () => goTo(e.id) }, e.message))), ...warnings.map((w) => el('p', {}, w)));
   box.hidden = !errors.length && !warnings.length;
-  $('output').classList.toggle('stale', true);
+  stale(true);
   if (errors.length) { $('busy').textContent = ''; return; }
   keep();
   const inputs = structuredClone(app.inputs), seed = app.seed, sim = compile(inputs, seed), run = emptyRun(app.versions);
@@ -196,7 +212,7 @@ function start() {
     if (done < run.versions) { $('busy').textContent = `Playing ${done.toLocaleString('en')} of ${run.versions.toLocaleString('en')}`; setTimeout(step); return; }
     app.shown = { inputs, seed, sim, run, s: summarise(run, inputs) };
     app.look.run = -1;
-    drawResults();
+    drawView();
     $('busy').textContent = `${run.versions.toLocaleString('en')} versions played`;
   };
   step();
@@ -205,7 +221,7 @@ function start() {
 // --- Results --------------------------------------------------------------------------
 
 const COLOR = { abroad: 'var(--s1)', job: 'var(--s2)', looking: 'var(--s3)', studying: 'var(--s4)' };
-const card = (title, note, ...rest) => el('section', { class: 'card' }, el('h3', {}, title), note ? el('p', { class: 'quiet' }, note) : null, rest);
+
 
 function endingsCard(s) {
   const shown = s.endings.map((e) => ({ ...e, share: e.count / s.versions }));
@@ -287,19 +303,51 @@ function drawResults() {
   lineChart(jobs, { values: s.jobByMonth, format: percent, label: 'Share of versions with a job offer by month', what: 'have a job offer' });
   lineChart(full, { values: s.fullWeeks, format: percent, label: 'Share of versions with an over-full week by month', what: 'could not fit the plan' });
   out.querySelectorAll('details').forEach((d, k) => { d.open = open.has(k); });
-  out.classList.remove('stale');
+}
+
+const VIEWS = {
+  results: drawResults,
+  compare: () => drawCompare($('output'), { keepPlans, plansChanged() { keepPlans(); drawView(); } }),
+  rank: () => drawRank($('output'), { goTo }),
+  record: () => drawRecord($('output'), { keepRecord, tell, load: () => $('file').click(), save: () => download(writeRecord(app.record), 'future-simulator-record.json'),
+    useInputs: (f) => swap(parseFile(JSON.stringify({ format: 'future-simulator-inputs', version: 1, inputs: f.inputs }), exampleInputs(), []), `These are the inputs of "${f.name}".`) }),
+};
+const stale = (on) => $('output').classList.toggle('stale', on);
+
+function drawView() {
+  app.viewJob++;
+  if (!app.shown) return;
+  hideTip();
+  VIEWS[app.view]();
+  stale(false);
+}
+
+function setView(name) {
+  app.view = name;
+  for (const b of document.querySelectorAll('.tabs button')) { const on = b.dataset.view === name; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+  $('output').setAttribute('aria-labelledby', `tab-${name}`);
+  drawView();
 }
 
 // --- Start ------------------------------------------------------------------------------
 
 restore();
+restoreRecord();
+addEventListener('storage', (e) => { if (e.key === RECORD_KEY) { restoreRecord(); if (app.view === 'record') drawView(); } }); // a second window of this page
+for (const b of document.querySelectorAll('.tabs button')) {
+  b.addEventListener('click', () => setView(b.dataset.view));
+  b.addEventListener('keydown', (e) => {
+    const next = { ArrowRight: b.nextElementSibling ?? b.parentNode.firstElementChild, ArrowLeft: b.previousElementSibling ?? b.parentNode.lastElementChild }[e.key];
+    if (next) { e.preventDefault(); setView(next.dataset.view); next.focus(); }
+  });
+}
 $('versions').value = String(app.versions);
 $('versions').addEventListener('change', (e) => { app.versions = +e.target.value; schedule(0); });
 $('reseed').addEventListener('click', () => { app.seed = (app.seed % 1e6) + 1; schedule(0); });
 $('load').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', (e) => { const [file] = e.target.files; e.target.value = ''; if (file) loadFile(file); });
 $('save').addEventListener('click', saveFile);
-$('reset').addEventListener('click', () => { const before = snapshot(); app.inputs = exampleInputs(); app.yours = new Set(); drawForm(); tell('Back to the examples.', before); schedule(0); });
+$('reset').addEventListener('click', () => swap({ inputs: exampleInputs(), yours: [], plans: examplePlans() }, 'Back to the examples.'));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
 addEventListener('scroll', hideTip, { passive: true });
 drawForm();

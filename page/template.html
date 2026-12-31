@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="model-version" content="{{VERSION}}">
 <title>Future Simulator</title>
 <style>
 {{STYLE}}
@@ -32,7 +33,13 @@
       <button id="reseed" type="button" title="Play everything again with other random numbers. If a figure moves, it was never that exact.">Play again with new luck</button>
       <span id="busy" class="quiet" role="status"></span>
     </div>
-    <div id="output"></div>
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tab-results" data-view="results" aria-controls="output" aria-selected="true">Results</button>
+      <button type="button" role="tab" id="tab-compare" data-view="compare" aria-controls="output" aria-selected="false" tabindex="-1">Compare plans</button>
+      <button type="button" role="tab" id="tab-rank" data-view="rank" aria-controls="output" aria-selected="false" tabindex="-1">What matters most</button>
+      <button type="button" role="tab" id="tab-record" data-view="record" aria-controls="output" aria-selected="false" tabindex="-1">Forecast and outcome</button>
+    </div>
+    <div id="output" role="tabpanel" aria-labelledby="tab-results"></div>
   </section>
   <section id="inputs" aria-label="Inputs">
     <h2>Inputs</h2>

@@ -6,7 +6,8 @@ import { writeFile } from '../src/inputs.js';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
-const SCRIPTS = ['src/registry.js', 'src/rng.js', 'src/stats.js', 'src/inputs.js', 'src/model.js', 'src/summary.js', 'src/story.js', 'page/charts.js', 'page/app.js'];
+const SCRIPTS = ['src/registry.js', 'src/rng.js', 'src/stats.js', 'src/inputs.js', 'src/model.js', 'src/summary.js', 'src/story.js', 'src/compare.js', 'src/rank.js', 'src/record.js',
+  'page/charts.js', 'page/shared.js', 'page/view-compare.js', 'page/view-rank.js', 'page/view-record.js', 'page/app.js'];
 
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const inline = (s) => s.split(/(`[^`]+`)/).map((part) => (part.startsWith('`') && part.length > 2

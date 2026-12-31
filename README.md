@@ -2,7 +2,8 @@
 
 One offline page that plays out January 2027 to December 2028 thousands of times,
 from ranges you type in for study, grades, tutoring, money, job hunting and funded
-master's applications. It shows how the results spread.
+master's applications. It shows how the results spread, compares plans on the same luck, ranks
+what matters most, and scores a kept forecast against what happened.
 
 It does not predict. It works out what your own numbers imply when they are
 combined, and marks every number as an example, a guess, sourced, or yours.
@@ -16,7 +17,7 @@ Open `dist/Future Simulator.html` in a browser (after building), or the copy in 
 Node 20 or newer. Nothing to install.
 
 ```
-npm test            # 76 tests against cases with a known answer
+npm test            # 110 tests against cases with a known answer
 npm run build       # writes dist/Future Simulator.html and docs/INPUTS.md
 npm run crosscheck  # compares the engine with a separate Python version (needs numpy)
 ```
@@ -28,10 +29,12 @@ a Chromium; the first lines of the file say how to start it.
 |---|---|
 | `src/registry.js` | every input, its limits, example value, basis and source |
 | `src/model.js` | the engine |
+| `src/compare.js`, `src/rank.js`, `src/record.js` | plans side by side, what matters most, forecasts and their scores |
 | `src/` (rest) | random numbers, checks and files, summaries, the month-by-month story |
-| `page/` | the page: template, style, charts, form and results |
+| `page/` | the page: template, style, charts, form, and one file per tab |
 | `docs/MODEL.md` | the full specification of the model, also shown in the page |
 | `docs/INPUTS.md` | the inputs file, for other tools that want to write one |
+| `docs/RECORD.md` | the record file: kept forecasts and what happened |
 | `tools/` | build, cross-check, packing |
 
 To change the model, change `docs/MODEL.md` first, then `src/model.js` and

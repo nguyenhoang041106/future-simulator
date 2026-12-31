@@ -1,4 +1,4 @@
-FUTURE SIMULATOR 0.1.0  (first of three planned stages)
+FUTURE SIMULATOR 0.2.0  (second of three planned stages)
 
 One web page that plays out 2027 and 2028 thousands of times from ranges you
 set, and shows how the results spread: savings, income, grades, a first job,
@@ -21,8 +21,11 @@ A range is the lowest, the most likely and the highest you can believe. If
 you are unsure, make it wider rather than guessing one number.
 
 It touches no other file on the computer. To undo everything, delete the
-folder. Press "Back to the examples" first if your numbers should not stay
-behind in the browser.
+folder. If your numbers should not stay behind in the browser, first press
+"Back to the examples" and remove the kept forecasts and months, or clear the
+browser's data for this page.
+
+Coming from 0.1.0: inputs files made there still load.
 
 
 REPLACE THESE FIRST
@@ -34,18 +37,38 @@ REPLACE THESE FIRST
  5  Living cost                10  Hours left in a term week
 
 
+THE FOUR TABS
+
+Results                The spread of savings, income, grades, job and master's.
+Compare plans          Up to three plans beside your inputs, on the same luck.
+                       A plan only lists what it changes. The two that are
+                       there are examples: rename, change or remove them.
+What matters most      Moves one input at a time and ranks how far each result
+                       travels: once for what you do not know, once for what
+                       you decide. Takes about ten seconds.
+Forecast and outcome   Keep a forecast, write down what happened each month,
+                       and see how good the forecast was.
+
+A forecast counts from the month after it was made. One kept in December 2026
+is scored from January, one kept in January from February.
+
+Press "Save the record" on the last tab now and then. Forecasts live in that
+browser only, and clearing its data deletes them.
+
+
 THE ASSUMPTIONS THAT MATTER MOST
 
-Found by moving one input at a time from the bottom to the top of its range,
-with the example student. Your own numbers will change this order.
+From the ranking on the page, with the example student. Your own numbers will
+change this order. Figures are out of 100 versions.
 
-- Being on a funded master's: the chances per programme (22 more versions in
-  100 at the top than at the bottom), then the grade average (16 between 6.7
-  and 8.2), living cost, graduating in June or December 2028, lesson price
-  and the cash needed before leaving.
-- Having a graduate job: the chance per job application (28 in 100).
-- Savings in August 2028: the number of tutoring students, the lesson price,
-  living cost and family support.
+- Being on a funded master's in December 2028 (16 with the example inputs):
+  the chances at the programmes (5 with all at their lowest, 27 at their
+  highest), living cost (22 to 6), lesson price (7 to 22) and the cash needed
+  before leaving (22 to 7). Among choices: applying at all, whether a job or
+  the master's wins when both come, and the lesson hours per student.
+- Having a graduate job: the chance per job application (54 to 82).
+- Savings in August 2028: lesson price (34 to 85 million) and living cost
+  (82 to 32 million).
 - The final grade average hardly moves whatever you do, because the credits
   already behind it weigh so much.
 
@@ -56,22 +79,28 @@ Vietnam. Each one says so on the page.
 
 WHAT WAS TESTED
 
-- 76 automatic tests against answers that can be worked out by hand or by
+- 110 automatic tests against answers that can be worked out by hand or by
   formula: a full 24-month cash ledger, the odds of at least one success in
   many tries, students leaving and joining, hours that do not fit, deadlines,
   cut-offs, late graduation, and 400 random input sets including extremes.
+  For the new tabs: equal plans differ by exactly nothing, known differences
+  come out right, and forecast scores match values worked out by hand.
 - The model was written a second time in Python from the same document. Over
-  25 input sets and 1,075 figures the two agree as closely as chance allows.
-- 38 mistakes were put into the model on purpose, one at a time. The tests
-  catch every one.
+  38 input sets and 1,634 figures the two agree as closely as chance allows.
+  That includes both ends of seven large moves in the ranking.
+- 79 mistakes were put into the code on purpose, one at a time, 41 of them in
+  the new parts. The first round of tests missed ten of those 41; tests were
+  added, and every one is now caught.
 - The finished page was driven in Chromium on Linux: changing, breaking,
-  saving, loading and undoing inputs, charts by mouse and keyboard, light and
-  dark, phone width, and no request to any other address.
+  saving, loading and undoing inputs, building plans, ranking, keeping and
+  scoring a forecast, charts by mouse and keyboard, light and dark, phone
+  width, and no request to any other address.
 
 WHAT WAS NOT TESTED
 
 - Windows, Edge, Firefox and Safari.
 - Real numbers. Only the made-up student and random inputs were used.
+- A forecast against real months. The scoring was tried on made-up ones.
 - Whether the model describes real life well. That cannot be known until 2027
   and 2028 have happened. The two versions of the model share one author and
   one document, so a wrong idea in the document would be in both.
@@ -91,6 +120,9 @@ FOR A CLAUDE CHAT THAT GETS THIS FOLDER
   write a partial inputs file for them to load with "Load inputs". Do not
   invent a value they did not give; leave it out and it stays marked as an
   example.
+- An inputs file may also hold plans to compare. INPUTS.md shows how.
+- "Source code/docs/RECORD.md" describes the record file, for filling in what
+  happened each month from another tool.
 - "Example inputs.json" is a complete file with the made-up student.
 - "Source code/README.md" says how to test and build.
 - Results are shares of simulated versions, never the person's real odds.
@@ -101,8 +133,6 @@ FOR A CLAUDE CHAT THAT GETS THIS FOLDER
 
 NOT BUILT YET
 
-Stage 2: comparing choices side by side, a ranking on the page of what
-matters most, and a way to compare a forecast with what happened.
 Stage 3: export to a dated note, a guide, a last review, version 1.0.0.
 
 MIT licence. The text is in LICENSE.txt.

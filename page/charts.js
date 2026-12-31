@@ -102,10 +102,12 @@ export function tableView(heads, rows) {
 
 const LEGEND = [['Middle version', 'line', 1], ['5 in 10 versions', '', 0.42], ['8 in 10 versions', '', 0.18]];
 
-export function fanChart(card, { rows, format, goal, label, color = 'var(--s1)' }) {
+// truths: what really happened, by month number.
+export function fanChart(card, { rows, format, goal, truths = {}, label, color = 'var(--s1)' }) {
+  const known = Object.entries(truths).map(([k, v]) => [+k, v]);
   let low = Math.min(...rows.map((r) => r.p10)), high = Math.max(...rows.map((r) => r.p90));
-  if (goal != null) { low = Math.min(low, goal); high = Math.max(high, goal); }
-  card.append(el('div', { class: 'legend' }, LEGEND.map(([t, kind, o]) => el('span', {}, el('span', { class: `key ${kind}`, style: `background:${color};opacity:${o}` }), t))));
+  for (const v of [...(goal != null ? [goal] : []), ...known.map(([, x]) => x)]) { low = Math.min(low, v); high = Math.max(high, v); }
+  card.append(el('div', { class: 'legend' }, LEGEND.map(([t, kind, o]) => el('span', {}, el('span', { class: `key ${kind}`, style: `background:${color};opacity:${o}` }), t)), known.length ? el('span', {}, el('span', { class: 'key dot' }), 'What happened') : null));
   frame(card, { low, high, format, label, paint(svg, f) {
     const step = (f.width - f.m.left - f.m.right) / (MONTHS - 1), x = (k) => f.m.left + k * step;
     const path = (a, b) => 'M' + rows.map((r, k) => `${x(k)},${f.y(r[a])}`).join('L') + (b ? 'L' + rows.map((r, k) => `${x(k)},${f.y(r[b])}`).reverse().join('L') + 'Z' : '');
@@ -113,10 +115,11 @@ export function fanChart(card, { rows, format, goal, label, color = 'var(--s1)' 
     draw(svg, 'path', { d: path('p25', 'p75'), fill: color, opacity: 0.28 });
     if (goal != null) goalLine(svg, f, goal, format);
     draw(svg, 'path', { d: path('p50'), fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' });
+    for (const [k, v] of known) draw(svg, 'circle', { cx: x(k), cy: f.y(v), r: 4.5, fill: 'var(--ink)', stroke: 'var(--surface)', 'stroke-width': 2 });
     monthAxis(svg, f, x);
-    crosshair(svg, f, x, step, (k) => [[format(rows[k].p50), 'middle', color], [`${format(rows[k].p25)} to ${format(rows[k].p75)}`, '5 in 10 versions'], [`${format(rows[k].p10)} to ${format(rows[k].p90)}`, '8 in 10 versions'], ...(goal != null ? [[format(goal), 'your goal']] : [])]);
+    crosshair(svg, f, x, step, (k) => [...(k in truths ? [[format(truths[k]), 'what happened', 'var(--ink)']] : []), [format(rows[k].p50), 'middle', color], [`${format(rows[k].p25)} to ${format(rows[k].p75)}`, '5 in 10 versions'], [`${format(rows[k].p10)} to ${format(rows[k].p90)}`, '8 in 10 versions'], ...(goal != null ? [[format(goal), 'your goal']] : [])]);
   } });
-  card.append(tableView(['Month', '1 in 10 below', '1 in 4 below', 'Middle', '1 in 4 above', '1 in 10 above'], rows.map((r, k) => [monthLabel(k), ...['p10', 'p25', 'p50', 'p75', 'p90'].map((p) => format(r[p]))])));
+  card.append(tableView(['Month', '1 in 10 below', '1 in 4 below', 'Middle', '1 in 4 above', '1 in 10 above', ...(known.length ? ['What happened'] : [])], rows.map((r, k) => [monthLabel(k), ...['p10', 'p25', 'p50', 'p75', 'p90'].map((p) => format(r[p])), ...(known.length ? [k in truths ? format(truths[k]) : ''] : [])])));
 }
 
 export function lineChart(card, { values, format, label, what, color = 'var(--s1)' }) {
@@ -127,6 +130,19 @@ export function lineChart(card, { values, format, label, what, color = 'var(--s1
     crosshair(svg, f, x, step, (k) => [[format(values[k]), what, color]]);
   } });
   card.append(tableView(['Month', 'Out of 100'], values.map((v, k) => [monthLabel(k), format(v)])));
+}
+
+// series: [{ name, values, color }], one value a month
+export function linesChart(card, { series, format, label }) {
+  const all = series.flatMap((s) => s.values);
+  card.append(el('div', { class: 'legend' }, series.map((s) => el('span', {}, el('span', { class: 'key line', style: `background:${s.color}` }), s.name))));
+  frame(card, { low: Math.min(0, ...all), high: Math.max(...all), format, label, paint(svg, f) {
+    const step = (f.width - f.m.left - f.m.right) / (MONTHS - 1), x = (k) => f.m.left + k * step;
+    for (const s of series) draw(svg, 'path', { d: 'M' + s.values.map((v, k) => `${x(k)},${f.y(v)}`).join('L'), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' });
+    monthAxis(svg, f, x);
+    crosshair(svg, f, x, step, (k) => series.map((s) => [format(s.values[k]), s.name, s.color]));
+  } });
+  card.append(tableView(['Month', ...series.map((s) => s.name)], Array.from({ length: MONTHS }, (_, k) => [monthLabel(k), ...series.map((s) => format(s.values[k]))])));
 }
 
 // columns: [{ value, name, tick }]
