@@ -184,7 +184,7 @@ export function compile(inputs, seed) {
     }
 
     const state = wentTo ? ABROAD : jobOffer >= 0 ? JOB : graduated < MONTHS ? LOOKING : STUDYING;
-    return { state, savings, income, average, overfull, applied, offers: offers.length, wentTo: wentTo?.name ?? null, shortOfCash, internship, jobOffer, jobStart, graduated, lowest, assumptions: a, log };
+    return { state, savings, income, average, overfull, applied, offers: offers.map((p) => p.id), wentTo: wentTo?.name ?? null, shortOfCash, internship, jobOffer, jobStart, graduated, lowest, assumptions: a, log };
   }
   return { version };
 }
@@ -206,7 +206,7 @@ export function emptyRun(versions) {
   return {
     versions, savings: new Float64Array(versions * MONTHS), income: new Float64Array(versions * MONTHS), average: new Float64Array(versions * MONTHS), overfull: new Uint8Array(versions * MONTHS),
     state: new Uint8Array(versions), offers: new Uint8Array(versions), applied: new Uint8Array(versions), shortOfCash: new Uint8Array(versions), internship: new Uint8Array(versions),
-    jobOffer: new Int8Array(versions), jobStart: new Float64Array(versions), graduated: new Int16Array(versions), lowest: new Float64Array(versions),
+    jobOffer: new Int8Array(versions), jobStart: new Float64Array(versions), graduated: new Int16Array(versions), lowest: new Float64Array(versions), programmes: {},
   };
 }
 
@@ -214,8 +214,11 @@ export function fillRun(run, sim, from, to) {
   for (let i = from; i < to; i++) {
     const v = sim.version(i);
     for (const k of ['savings', 'income', 'average', 'overfull']) run[k].set(v[k], i * MONTHS);
-    for (const k of ['state', 'offers', 'jobOffer', 'jobStart', 'graduated', 'lowest']) run[k][i] = v[k];
+    for (const k of ['state', 'jobOffer', 'jobStart', 'graduated', 'lowest']) run[k][i] = v[k];
     run.applied[i] = v.applied.length;
+    run.offers[i] = v.offers.length;
+    for (const id of v.applied) (run.programmes[id] ??= { applied: 0, offers: 0 }).applied++;
+    for (const id of v.offers) run.programmes[id].offers++;
     run.shortOfCash[i] = v.shortOfCash ? 1 : 0;
     run.internship[i] = v.internship ? 1 : 0;
   }
