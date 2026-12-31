@@ -23,18 +23,18 @@ export const INPUTS = [
   // --- You today -----------------------------------------------------------------
   { id: 'grades.startAverage', section: 'you', role: 'fact', kind: 'number', label: 'Grade average so far', unit: 'out of 10', min: 0, max: 10, value: 7.2, status: 'example', help: 'The credit-weighted average once the January 2027 exams are marked.', first: 1 },
   { id: 'grades.startCredits', section: 'you', role: 'fact', kind: 'number', label: 'Credits behind that average', unit: 'credits', min: 0, max: 300, value: 90, status: 'example', help: 'More credits behind you means the average moves more slowly.' },
-  { id: 'grades.usualHours', section: 'you', role: 'fact', kind: 'number', label: 'Study hours that earned it', unit: 'h a week', min: 1, max: 80, value: 15, status: 'example', help: 'Hours a week outside class, on average, in the terms so far. New study hours are compared with this.', first: 5 },
+  { id: 'grades.usualHours', section: 'you', role: 'fact', kind: 'number', label: 'Study hours that earned it', unit: 'h a week', min: 1, max: 80, value: 15, status: 'example', help: 'Hours a week outside class, on average, in the terms so far. New study hours are compared with this.' },
   { id: 'grades.graduation', section: 'you', role: 'fact', kind: 'month', label: 'Planned graduation month', min: 0, max: 60, value: '2028-06', status: 'example', help: "Decides which master's programmes are possible and when a job can start.", first: 2 },
   { id: 'terms', section: 'you', role: 'fact', kind: 'terms', label: 'Terms left', status: 'example', help: 'First month, last month and credits of each term still to come. Months outside a term count as free months.', value: [
     { name: 'Spring 2027', start: '2027-02', end: '2027-06', credits: 20 },
     { name: 'Autumn 2027', start: '2027-09', end: '2028-01', credits: 20 },
     { name: 'Spring 2028 and thesis', start: '2028-02', end: '2028-06', credits: 20 },
   ] },
-  { id: 'money.start', section: 'you', role: 'fact', kind: 'number', label: 'Savings on 1 January 2027', unit: 'million VND', min: -1000, max: 10000, value: 10, status: 'example', help: 'Money you could spend. Use a minus sign for debt.', first: 3 },
+  { id: 'money.start', section: 'you', role: 'fact', kind: 'number', label: 'Savings on 1 January 2027', unit: 'million VND', min: -1000, max: 10000, value: 10, status: 'example', help: 'Money you could spend. Use a minus sign for debt.', first: 7 },
 
   // --- Your plan -----------------------------------------------------------------
   { id: 'plan.studyHours', section: 'plan', role: 'choice', kind: 'number', label: 'Study outside class, in term', unit: 'h a week', min: 0, max: 80, value: 18, status: 'example', help: 'Homework, projects and revision in term months.' },
-  { id: 'plan.students', section: 'plan', role: 'choice', kind: 'whole', label: 'Tutoring students', unit: 'places', min: 0, max: 20, value: 3, status: 'example', help: 'Places you try to keep filled. All are filled at the start.' },
+  { id: 'plan.students', section: 'plan', role: 'choice', kind: 'whole', label: 'Tutoring students', unit: 'places', min: 0, max: 20, value: 3, status: 'example', help: 'Places you try to keep filled. All are filled at the start.', first: 3 },
   { id: 'plan.lessonHours', section: 'plan', role: 'choice', kind: 'number', label: 'Paid lesson time per student', unit: 'h a week', min: 0, max: 20, value: 3, status: 'example', help: 'Hours you are paid for.' },
   { id: 'plan.prepHours', section: 'plan', role: 'choice', kind: 'number', label: 'Preparation and travel per student', unit: 'h a week', min: 0, max: 20, value: 1.5, status: 'example', help: 'Unpaid hours each student costs you.' },
   { id: 'plan.sideHours', section: 'plan', role: 'choice', kind: 'number', label: 'Other paid work', unit: 'h a week', min: 0, max: 60, value: 3, status: 'example', help: 'Freelance work or a small service, including the time spent finding clients. 0 for none.' },
@@ -54,7 +54,7 @@ export const INPUTS = [
     ['masters', "Take the funded master's"], ['job', 'Take the job']] },
 
   // --- Time ----------------------------------------------------------------------
-  { id: 'time.freeHours', section: 'time', role: 'assumption', kind: 'range', label: 'Hours left in a term week', unit: 'h a week', min: 0, max: 112, value: r(32, 42, 50), status: 'guess', help: 'After classes, sleep, meals, travel, chores and rest. Study, tutoring and everything else must fit in here.', first: 4 },
+  { id: 'time.freeHours', section: 'time', role: 'assumption', kind: 'range', label: 'Hours left in a term week', unit: 'h a week', min: 0, max: 112, value: r(32, 42, 50), status: 'guess', help: 'After classes, sleep, meals, travel, chores and rest. Study, tutoring and everything else must fit in here.', first: 10 },
   { id: 'time.breakExtra', section: 'time', role: 'assumption', kind: 'range', label: 'Extra hours outside term', unit: 'h a week', min: 0, max: 80, value: r(10, 20, 30), status: 'guess', help: 'Added in holidays and after graduation, when there are no classes.' },
   { id: 'time.badMonthChance', section: 'time', role: 'assumption', kind: 'range', percent: true, label: 'Chance a month goes badly', unit: '% each month', min: 0, max: 100, value: r(5, 10, 20), status: 'guess', help: 'Illness, a family matter, low energy.' },
   { id: 'time.badMonthLoss', section: 'time', role: 'assumption', kind: 'range', percent: true, label: 'Hours lost in a bad month', unit: '% of hours', min: 0, max: 100, value: r(25, 50, 80), status: 'guess', help: '' },
@@ -66,7 +66,7 @@ export const INPUTS = [
   { id: 'grades.slipMonths', section: 'grades', role: 'assumption', kind: 'range', label: 'How late, if it does', unit: 'months', min: 0, max: 36, value: r(3, 6, 12), status: 'guess', help: '' },
 
   // --- Tutoring and other paid work ------------------------------------------------
-  { id: 'tutoring.price', section: 'tutoring', role: 'assumption', kind: 'range', label: 'Price of a lesson hour', unit: 'thousand VND', min: 0, max: 5000, value: r(80, 120, 170), status: 'guess', help: 'Set around one advert offering 68 to 150 thousand an hour for IELTS classes in Ho Chi Minh City (June 2026). One advert is not a survey: put in your own price.', source: ['JobsGO advert, June 2026', 'https://jobsgo.vn/viec-lam/gia-su-day-ielts-27782905580.html'], first: 6 },
+  { id: 'tutoring.price', section: 'tutoring', role: 'assumption', kind: 'range', label: 'Price of a lesson hour', unit: 'thousand VND', min: 0, max: 5000, value: r(80, 120, 170), status: 'guess', help: 'Set around one advert offering 68 to 150 thousand an hour for IELTS classes in Ho Chi Minh City (June 2026). One advert is not a survey: put in your own price.', source: ['JobsGO advert, June 2026', 'https://jobsgo.vn/viec-lam/gia-su-day-ielts-27782905580.html'], first: 4 },
   { id: 'tutoring.held', section: 'tutoring', role: 'assumption', kind: 'range', percent: true, label: 'Lessons that take place', unit: '%', min: 0, max: 100, value: r(75, 88, 95), status: 'guess', help: 'Holidays, exams and illness on either side take the rest.' },
   { id: 'tutoring.leaveChance', section: 'tutoring', role: 'assumption', kind: 'range', percent: true, label: 'Chance a student stops', unit: '% each month', min: 0, max: 100, value: r(2, 5, 10), status: 'guess', help: 'For each student.' },
   { id: 'tutoring.refillChance', section: 'tutoring', role: 'assumption', kind: 'range', percent: true, label: 'Chance an empty place fills', unit: '% each month', min: 0, max: 100, value: r(15, 30, 60), status: 'guess', help: 'For each empty place.' },
@@ -75,8 +75,8 @@ export const INPUTS = [
   { id: 'side.rampMonths', section: 'tutoring', role: 'assumption', kind: 'range', label: 'Months until work is steady', unit: 'months', min: 1, max: 36, value: r(2, 5, 9), status: 'guess', help: 'Income from it grows evenly until then.' },
 
   // --- Money ---------------------------------------------------------------------
-  { id: 'money.family', section: 'money', role: 'assumption', kind: 'range', label: 'Family support', unit: 'million VND a month', min: 0, max: 1000, value: r(3, 4, 5), status: 'example', help: 'Include tuition money here if your family pays it.', first: 7 },
-  { id: 'money.living', section: 'money', role: 'assumption', kind: 'range', label: 'Living cost', unit: 'million VND a month', min: 0, max: 1000, value: r(5, 6, 7.5), status: 'sourced', help: 'Rent, food, transport, phone, fun. Two students in Hanoi told a newspaper nearly 6 million and 5 to 7 million a month in November 2026. Those are people, not a survey.', source: ['Tiền Phong, 2 November 2026', 'https://tienphong.vn/sinh-vien-lao-dong-tre-chat-vat-giai-bai-toan-chi-tieu-giua-thu-do-post1890829.tpo'], first: 8 },
+  { id: 'money.family', section: 'money', role: 'assumption', kind: 'range', label: 'Family support', unit: 'million VND a month', min: 0, max: 1000, value: r(3, 4, 5), status: 'example', help: 'Include tuition money here if your family pays it.', first: 6 },
+  { id: 'money.living', section: 'money', role: 'assumption', kind: 'range', label: 'Living cost', unit: 'million VND a month', min: 0, max: 1000, value: r(5, 6, 7.5), status: 'sourced', help: 'Rent, food, transport, phone, fun. Two students in Hanoi told a newspaper nearly 6 million and 5 to 7 million a month in November 2026. Those are people, not a survey.', source: ['Tiền Phong, 2 November 2026', 'https://tienphong.vn/sinh-vien-lao-dong-tre-chat-vat-giai-bai-toan-chi-tieu-giua-thu-do-post1890829.tpo'], first: 5 },
   { id: 'money.tuition', section: 'money', role: 'assumption', kind: 'range', label: 'Tuition you pay yourself', unit: 'million VND a term', min: 0, max: 1000, value: r(0, 0, 0), status: 'example', help: '0 if your family or a scholarship pays it directly.' },
   { id: 'money.surpriseChance', section: 'money', role: 'assumption', kind: 'range', percent: true, label: 'Chance of a surprise cost', unit: '% each month', min: 0, max: 100, value: r(5, 10, 20), status: 'guess', help: 'A repair, a hospital visit, a wedding.' },
   { id: 'money.surpriseSize', section: 'money', role: 'assumption', kind: 'range', perEvent: true, label: 'Size of a surprise cost', unit: 'million VND', min: 0, max: 1000, value: r(0.5, 2, 8), status: 'guess', help: 'Drawn afresh each time.' },
@@ -96,7 +96,7 @@ export const INPUTS = [
   { id: 'job.hours', section: 'jobs', role: 'assumption', kind: 'range', label: 'Job hours with travel', unit: 'h a week', min: 0, max: 100, value: r(44, 50, 60), status: 'guess', help: '' },
 
   // --- Master's ------------------------------------------------------------------
-  { id: 'programmes', section: 'masters', role: 'assumption', kind: 'programmes', label: 'Programmes', status: 'guess', help: 'Tick the ones you would apply to. The chance is for a place plus funding that covers living, for a student with the reference average below. Deadlines repeat the latest cycle: no programme had published 2028 dates when this list was read on 25 December 2026.', first: 9, value: [
+  { id: 'programmes', section: 'masters', role: 'assumption', kind: 'programmes', label: 'Programmes', status: 'guess', first: 8, help: 'Tick the ones you would apply to. The chance is for a place plus funding that covers living, for a student with the reference average below. Deadlines repeat the latest cycle: no programme had published 2028 dates when this list was read on 25 December 2026.', value: [
     ['epico', 'E-PiCo Plus, Erasmus Mundus (Nantes)', true, '2028-01', null, '2028-07', r(1, 4, 12), '20 awards for each intake', 'https://master-epico.ec-nantes.fr/english-version/admission/fees-scholarships'],
     ['milano', 'Politecnico di Milano, Automation and Control', true, '2027-12', 7, null, r(3, 10, 25), 'Covering living depends on the award', 'https://www.polimi.it/en/education/laurea-magistrale-programmes/programme-detail/automation-and-control-engineering'],
     ['kaist', 'KAIST, Robotics (Korea)', true, '2028-02', null, null, r(3, 10, 25), 'Most admitted foreign students get support; entry is the hard part', 'https://admission.kaist.ac.kr/intl-graduate/FinancialSupport/Scholarship/KAISTScholarship'],
@@ -117,7 +117,7 @@ export const INPUTS = [
   { id: 'masters.decisionMonth', section: 'masters', role: 'assumption', kind: 'month', label: 'Month you know the answers', min: 0, max: 60, value: '2028-05', status: 'guess', help: '' },
   { id: 'masters.startMonth', section: 'masters', role: 'assumption', kind: 'month', label: 'Month you would leave', min: 1, max: 60, value: '2028-09', status: 'guess', help: '' },
   { id: 'masters.papersFail', section: 'masters', role: 'assumption', kind: 'range', percent: true, label: 'Chance visa or papers fail', unit: '%', min: 0, max: 100, value: r(2, 5, 15), status: 'guess', help: '' },
-  { id: 'masters.upFront', section: 'masters', role: 'assumption', kind: 'range', label: 'Cash needed before leaving', unit: 'million VND', min: 0, max: 5000, value: r(25, 40, 70), status: 'guess', help: 'Flight, visa, deposit, first weeks. If your family would pay part of it, lower this.', first: 10 },
+  { id: 'masters.upFront', section: 'masters', role: 'assumption', kind: 'range', label: 'Cash needed before leaving', unit: 'million VND', min: 0, max: 5000, value: r(25, 40, 70), status: 'guess', help: 'Flight, visa, deposit, first weeks. If your family would pay part of it, lower this.', first: 9 },
 
   // --- Goals ---------------------------------------------------------------------
   { id: 'goals.income', section: 'goals', role: 'goal', kind: 'number', label: 'Own income, average month of 2027', unit: 'million VND', min: 0, max: 1000, value: 5, status: 'example', help: '' },

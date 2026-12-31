@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Future Simulator</title>
+<style>
+{{STYLE}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Future Simulator</h1>
+    <p class="lead">Plays out 2027 and 2028 thousands of times from ranges you set, and shows how the results spread. It works out what your numbers imply. It does not predict.</p>
+  </div>
+  <div class="tools">
+    <button id="load" type="button">Load inputs</button>
+    <button id="save" type="button">Save inputs</button>
+    <button id="reset" type="button">Back to the examples</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </div>
+</header>
+<p id="message" class="message" role="status" hidden></p>
+<main>
+  <section id="results" aria-label="Results">
+    <div id="basis" class="basis"></div>
+    <div id="problems" class="problems" role="alert" hidden></div>
+    <div class="controls">
+      <label>Versions <select id="versions"><option value="2000">2,000</option><option value="10000" selected>10,000</option><option value="50000">50,000</option></select></label>
+      <button id="reseed" type="button" title="Play everything again with other random numbers. If a figure moves, it was never that exact.">Play again with new luck</button>
+      <span id="busy" class="quiet" role="status"></span>
+    </div>
+    <div id="output"></div>
+  </section>
+  <section id="inputs" aria-label="Inputs">
+    <h2>Inputs</h2>
+    <p class="quiet">Every number the simulator uses is here. A range is the lowest, the most likely and the highest you can believe. Changes are kept in this browser only.</p>
+    <div id="form"></div>
+  </section>
+</main>
+<section id="how">
+  <details>
+    <summary><h2>How the model works, and what it leaves out</h2></summary>
+    <div class="doc">
+{{MODEL}}
+    </div>
+  </details>
+  <p class="quiet">Version {{VERSION}}. Works offline: the page is not allowed to load or send anything.</p>
+</section>
+<div id="tip" class="tip" hidden></div>
+<script>
+{{SCRIPT}}
+</script>
+</body>
+</html>

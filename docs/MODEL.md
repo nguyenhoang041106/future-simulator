@@ -11,7 +11,7 @@ Each play-through is called a **version**. In every version each uncertain numbe
 drawn from the range you gave it, and monthly luck is drawn separately.
 
 It does not predict. It works out what your own ranges imply when they are combined.
-If a range is wrong, the result is wrong in the same direction.
+If a range is wrong, the result is wrong too.
 
 ## Words used
 
@@ -182,7 +182,7 @@ zero, which means borrowing or asking for help.
 Exactly one of these, in December 2028, checked in this order:
 
 1. **On a funded master's**
-2. **In a graduate job** (started, or an offer signed)
+2. **Graduate job** (started, or an offer signed)
 3. **Graduated, still looking**
 4. **Still studying**
 

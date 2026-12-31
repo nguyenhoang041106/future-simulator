@@ -1,0 +1,108 @@
+FUTURE SIMULATOR 0.1.0  (first of three planned stages)
+
+One web page that plays out 2027 and 2028 thousands of times from ranges you
+set, and shows how the results spread: savings, income, grades, a first job,
+and funded master's places. It works offline. Nothing needs installing.
+
+It does not predict. It works out what your numbers imply when combined.
+
+
+START
+
+1. Unzip the folder anywhere.
+2. Double-click "Future Simulator.html". It opens in Edge or Chrome.
+3. Every input starts as an example, a guess, or a figure with a source.
+   The results describe a made-up student until you change them.
+4. Replace the ten inputs listed at the top first.
+5. Press "Save inputs" to keep a copy as a file. The page also remembers
+   your inputs in that browser.
+
+A range is the lowest, the most likely and the highest you can believe. If
+you are unsure, make it wider rather than guessing one number.
+
+It touches no other file on the computer. To undo everything, delete the
+folder. Press "Back to the examples" first if your numbers should not stay
+behind in the browser.
+
+
+REPLACE THESE FIRST
+
+ 1  Grade average so far        6  Family support
+ 2  Planned graduation month    7  Savings on 1 January 2027
+ 3  Tutoring students           8  Programmes: untick, add, set chances
+ 4  Price of a lesson hour      9  Cash needed before leaving
+ 5  Living cost                10  Hours left in a term week
+
+
+THE ASSUMPTIONS THAT MATTER MOST
+
+Found by moving one input at a time from the bottom to the top of its range,
+with the example student. Your own numbers will change this order.
+
+- Being on a funded master's: the chances per programme (22 more versions in
+  100 at the top than at the bottom), then the grade average (16 between 6.7
+  and 8.2), living cost, graduating in June or December 2028, lesson price
+  and the cash needed before leaving.
+- Having a graduate job: the chance per job application (28 in 100).
+- Savings in August 2028: the number of tutoring students, the lesson price,
+  living cost and family support.
+- The final grade average hardly moves whatever you do, because the credits
+  already behind it weigh so much.
+
+The programme and job chances are guesses. No official acceptance rate was
+found for any programme on the list, and no figure per job application for
+Vietnam. Each one says so on the page.
+
+
+WHAT WAS TESTED
+
+- 76 automatic tests against answers that can be worked out by hand or by
+  formula: a full 24-month cash ledger, the odds of at least one success in
+  many tries, students leaving and joining, hours that do not fit, deadlines,
+  cut-offs, late graduation, and 400 random input sets including extremes.
+- The model was written a second time in Python from the same document. Over
+  25 input sets and 1,075 figures the two agree as closely as chance allows.
+- 38 mistakes were put into the model on purpose, one at a time. The tests
+  catch every one.
+- The finished page was driven in Chromium on Linux: changing, breaking,
+  saving, loading and undoing inputs, charts by mouse and keyboard, light and
+  dark, phone width, and no request to any other address.
+
+WHAT WAS NOT TESTED
+
+- Windows, Edge, Firefox and Safari.
+- Real numbers. Only the made-up student and random inputs were used.
+- Whether the model describes real life well. That cannot be known until 2027
+  and 2028 have happened. The two versions of the model share one author and
+  one document, so a wrong idea in the document would be in both.
+
+WHAT THE MODEL LEAVES OUT
+
+Living abroad after leaving, inflation, interest, changing your plan halfway,
+and bad luck that arrives together. Real spreads are likely wider. The full
+list is at the bottom of the page, under "How the model works".
+
+
+FOR A CLAUDE CHAT THAT GETS THIS FOLDER
+
+- "Source code/docs/MODEL.md" is the full specification of the model.
+- "Source code/docs/INPUTS.md" describes the inputs file. A useful task: ask
+  the person for the ten inputs above, one short question at a time, and
+  write a partial inputs file for them to load with "Load inputs". Do not
+  invent a value they did not give; leave it out and it stays marked as an
+  example.
+- "Example inputs.json" is a complete file with the made-up student.
+- "Source code/README.md" says how to test and build.
+- Results are shares of simulated versions, never the person's real odds.
+  Programme and job chances are guesses, so do not present them as facts.
+- The person's vault or notes are not involved. Nothing here reads or changes
+  them, and nothing should be written there without their word.
+
+
+NOT BUILT YET
+
+Stage 2: comparing choices side by side, a ranking on the page of what
+matters most, and a way to compare a forecast with what happened.
+Stage 3: export to a dated note, a guide, a last review, version 1.0.0.
+
+MIT licence. The text is in LICENSE.txt.

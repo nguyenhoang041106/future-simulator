@@ -4,7 +4,7 @@ import { ABROAD, JOB, LOOKING, STUDYING } from './model.js';
 import { quantile } from './stats.js';
 
 const ENDINGS = [
-  [ABROAD, 'abroad', "On a funded master's"], [JOB, 'job', 'In a graduate job'],
+  [ABROAD, 'abroad', "On a funded master's"], [JOB, 'job', 'Graduate job, started or signed'],
   [LOOKING, 'looking', 'Graduated, still looking'], [STUDYING, 'studying', 'Still studying'],
 ];
 const REACHED = 1e-9; // so that adding up fractions does not miss a goal that is met exactly

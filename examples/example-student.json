@@ -1,0 +1,423 @@
+{
+  "format": "future-simulator-inputs",
+  "version": 1,
+  "name": "Example student (made up)",
+  "yours": [],
+  "inputs": {
+    "grades.startAverage": 7.2,
+    "grades.startCredits": 90,
+    "grades.usualHours": 15,
+    "grades.graduation": "2028-06",
+    "terms": [
+      {
+        "name": "Spring 2027",
+        "start": "2027-02",
+        "end": "2027-06",
+        "credits": 20
+      },
+      {
+        "name": "Autumn 2027",
+        "start": "2027-09",
+        "end": "2028-01",
+        "credits": 20
+      },
+      {
+        "name": "Spring 2028 and thesis",
+        "start": "2028-02",
+        "end": "2028-06",
+        "credits": 20
+      }
+    ],
+    "money.start": 10,
+    "plan.studyHours": 18,
+    "plan.students": 3,
+    "plan.lessonHours": 3,
+    "plan.prepHours": 1.5,
+    "plan.sideHours": 3,
+    "plan.sideStart": "2027-03",
+    "plan.skillHours": 4,
+    "plan.internshipApplications": 15,
+    "plan.internshipSearch": "2027-04",
+    "plan.internshipStart": "2027-07",
+    "plan.internshipMonths": 2,
+    "plan.jobSearchStart": "2028-04",
+    "plan.jobApplications": 10,
+    "plan.mastersHours": 5,
+    "plan.mastersStart": "2027-08",
+    "plan.priority": "lessons",
+    "plan.preference": "masters",
+    "time.freeHours": {
+      "low": 32,
+      "likely": 42,
+      "high": 50
+    },
+    "time.breakExtra": {
+      "low": 10,
+      "likely": 20,
+      "high": 30
+    },
+    "time.badMonthChance": {
+      "low": 5,
+      "likely": 10,
+      "high": 20
+    },
+    "time.badMonthLoss": {
+      "low": 25,
+      "likely": 50,
+      "high": 80
+    },
+    "grades.gain": {
+      "low": 0.1,
+      "likely": 0.5,
+      "high": 1.2
+    },
+    "grades.luck": {
+      "low": 0.15,
+      "likely": 0.3,
+      "high": 0.5
+    },
+    "grades.slipChance": {
+      "low": 5,
+      "likely": 15,
+      "high": 30
+    },
+    "grades.slipMonths": {
+      "low": 3,
+      "likely": 6,
+      "high": 12
+    },
+    "tutoring.price": {
+      "low": 80,
+      "likely": 120,
+      "high": 170
+    },
+    "tutoring.held": {
+      "low": 75,
+      "likely": 88,
+      "high": 95
+    },
+    "tutoring.leaveChance": {
+      "low": 2,
+      "likely": 5,
+      "high": 10
+    },
+    "tutoring.refillChance": {
+      "low": 15,
+      "likely": 30,
+      "high": 60
+    },
+    "side.rate": {
+      "low": 80,
+      "likely": 150,
+      "high": 250
+    },
+    "side.paidShare": {
+      "low": 20,
+      "likely": 45,
+      "high": 75
+    },
+    "side.rampMonths": {
+      "low": 2,
+      "likely": 5,
+      "high": 9
+    },
+    "money.family": {
+      "low": 3,
+      "likely": 4,
+      "high": 5
+    },
+    "money.living": {
+      "low": 5,
+      "likely": 6,
+      "high": 7.5
+    },
+    "money.tuition": {
+      "low": 0,
+      "likely": 0,
+      "high": 0
+    },
+    "money.surpriseChance": {
+      "low": 5,
+      "likely": 10,
+      "high": 20
+    },
+    "money.surpriseSize": {
+      "low": 0.5,
+      "likely": 2,
+      "high": 8
+    },
+    "internship.chanceEach": {
+      "low": 1,
+      "likely": 5,
+      "high": 15
+    },
+    "internship.hoursEach": {
+      "low": 0.5,
+      "likely": 1.5,
+      "high": 4
+    },
+    "internship.pay": {
+      "low": 4,
+      "likely": 5,
+      "high": 8
+    },
+    "internship.hours": {
+      "low": 30,
+      "likely": 42,
+      "high": 50
+    },
+    "internship.boost": {
+      "low": 1,
+      "likely": 1.4,
+      "high": 2.5
+    },
+    "job.chanceEach": {
+      "low": 0.7,
+      "likely": 2,
+      "high": 6
+    },
+    "job.hoursEach": {
+      "low": 0.5,
+      "likely": 2,
+      "high": 5
+    },
+    "job.skillGain": {
+      "low": 0,
+      "likely": 15,
+      "high": 40
+    },
+    "job.monthsToStart": {
+      "low": 1,
+      "likely": 1,
+      "high": 3
+    },
+    "job.pay": {
+      "low": 9,
+      "likely": 12.5,
+      "high": 18
+    },
+    "job.kept": {
+      "low": 86,
+      "likely": 89,
+      "high": 92
+    },
+    "job.hours": {
+      "low": 44,
+      "likely": 50,
+      "high": 60
+    },
+    "programmes": [
+      {
+        "id": "epico",
+        "name": "E-PiCo Plus, Erasmus Mundus (Nantes)",
+        "apply": true,
+        "deadline": "2028-01",
+        "minGrade": null,
+        "graduateBy": "2028-07",
+        "chance": {
+          "low": 1,
+          "likely": 4,
+          "high": 12
+        },
+        "note": "20 awards for each intake",
+        "source": "https://master-epico.ec-nantes.fr/english-version/admission/fees-scholarships"
+      },
+      {
+        "id": "milano",
+        "name": "Politecnico di Milano, Automation and Control",
+        "apply": true,
+        "deadline": "2027-12",
+        "minGrade": 7,
+        "graduateBy": null,
+        "chance": {
+          "low": 3,
+          "likely": 10,
+          "high": 25
+        },
+        "note": "Covering living depends on the award",
+        "source": "https://www.polimi.it/en/education/laurea-magistrale-programmes/programme-detail/automation-and-control-engineering"
+      },
+      {
+        "id": "kaist",
+        "name": "KAIST, Robotics (Korea)",
+        "apply": true,
+        "deadline": "2028-02",
+        "minGrade": null,
+        "graduateBy": null,
+        "chance": {
+          "low": 3,
+          "likely": 10,
+          "high": 25
+        },
+        "note": "Most admitted foreign students get support; entry is the hard part",
+        "source": "https://admission.kaist.ac.kr/intl-graduate/FinancialSupport/Scholarship/KAISTScholarship"
+      },
+      {
+        "id": "torino",
+        "name": "Politecnico di Torino",
+        "apply": true,
+        "deadline": "2028-01",
+        "minGrade": null,
+        "graduateBy": null,
+        "chance": {
+          "low": 5,
+          "likely": 18,
+          "high": 40
+        },
+        "note": "Regional grant depends on family income",
+        "source": "https://www.polito.it/en/education/international-students/financial-aid"
+      },
+      {
+        "id": "bologna",
+        "name": "Bologna, Automation Engineering",
+        "apply": true,
+        "deadline": "2028-01",
+        "minGrade": null,
+        "graduateBy": null,
+        "chance": {
+          "low": 5,
+          "likely": 18,
+          "high": 40
+        },
+        "note": "Asks for 25 out of 30: check how your average converts. Regional grant depends on family income",
+        "source": "https://corsi.unibo.it/2cycle/AutomationEngineering/how-to-enrol"
+      },
+      {
+        "id": "delft",
+        "name": "TU Delft, Systems and Control",
+        "apply": false,
+        "deadline": "2027-12",
+        "minGrade": 7.5,
+        "graduateBy": null,
+        "chance": {
+          "low": 0.5,
+          "likely": 2,
+          "high": 6
+        },
+        "note": "Ask first whether an Automation degree is accepted. Two awards for each faculty",
+        "source": "https://tudelft.nl/onderwijs/opleidingen/masters/sc/msc-systems-control/admission-and-application"
+      },
+      {
+        "id": "leuven",
+        "name": "KU Leuven, Electrical Engineering",
+        "apply": false,
+        "deadline": "2028-01",
+        "minGrade": null,
+        "graduateBy": null,
+        "chance": {
+          "low": 0.5,
+          "likely": 2,
+          "high": 6
+        },
+        "note": "Ask first whether an Automation degree is accepted. Needs the GRE",
+        "source": "https://eng.kuleuven.be/en/study/masters/electrical-engineering/electrical-engineering/admission-applications"
+      },
+      {
+        "id": "eucore",
+        "name": "EU-CORE, Erasmus Mundus (Nantes)",
+        "apply": false,
+        "deadline": "2028-01",
+        "minGrade": null,
+        "graduateBy": "2028-07",
+        "chance": {
+          "low": 1,
+          "likely": 4,
+          "high": 12
+        },
+        "note": "Ask first whether an Automation degree is accepted",
+        "source": "https://master-eu-core.ec-nantes.fr/admission/students/fees-scholarships"
+      },
+      {
+        "id": "sjtu",
+        "name": "Shanghai Jiao Tong",
+        "apply": false,
+        "deadline": "2027-12",
+        "minGrade": null,
+        "graduateBy": null,
+        "chance": {
+          "low": 3,
+          "likely": 10,
+          "high": 25
+        },
+        "note": "Government scholarship",
+        "source": "https://en.sjtu.edu.cn/study-sjtu/prospective/degree-programs/268"
+      },
+      {
+        "id": "postech",
+        "name": "POSTECH (Korea)",
+        "apply": false,
+        "deadline": "2028-04",
+        "minGrade": null,
+        "graduateBy": null,
+        "chance": {
+          "low": 3,
+          "likely": 10,
+          "high": 25
+        },
+        "note": "",
+        "source": "https://adm-g.postech.ac.kr/ENG/graduate-info/support-policy/"
+      },
+      {
+        "id": "unist",
+        "name": "UNIST (Korea)",
+        "apply": false,
+        "deadline": "2028-04",
+        "minGrade": null,
+        "graduateBy": null,
+        "chance": {
+          "low": 5,
+          "likely": 18,
+          "high": 40
+        },
+        "note": "",
+        "source": "https://admg-intl.unist.ac.kr/study-at-unist/scholarships/"
+      },
+      {
+        "id": "ntust",
+        "name": "NTUST (Taiwan)",
+        "apply": false,
+        "deadline": "2028-03",
+        "minGrade": null,
+        "graduateBy": null,
+        "chance": {
+          "low": 5,
+          "likely": 18,
+          "high": 40
+        },
+        "note": "The scholarship may not cover rent off campus",
+        "source": "https://oia-r.ntust.edu.tw/var/file/60/1060/img/1147/126125013.pdf"
+      }
+    ],
+    "masters.referenceGrade": 7.5,
+    "masters.gradeBonus": {
+      "low": 20,
+      "likely": 60,
+      "high": 120
+    },
+    "masters.alike": {
+      "low": 20,
+      "likely": 45,
+      "high": 75
+    },
+    "masters.hoursEach": {
+      "low": 12,
+      "likely": 22,
+      "high": 40
+    },
+    "masters.decisionMonth": "2028-05",
+    "masters.startMonth": "2028-09",
+    "masters.papersFail": {
+      "low": 2,
+      "likely": 5,
+      "high": 15
+    },
+    "masters.upFront": {
+      "low": 25,
+      "likely": 40,
+      "high": 70
+    },
+    "goals.income": 5,
+    "goals.savings": 40,
+    "goals.grade": 7.5
+  }
+}
