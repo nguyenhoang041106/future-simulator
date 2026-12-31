@@ -31,7 +31,6 @@ export function compile(inputs, seed) {
     graduateBy: p.graduateBy == null ? Infinity : monthIndex(p.graduateBy), chance: scaled(p.chance ?? nothing, true),
     chanceStream: streamId(`programme.${p.id}.chance`), luckStream: streamId(`programme.${p.id}.luck`),
   })).filter((p) => p.apply);
-  const byDeadline = [...programmes].sort((a, b) => a.deadline - b.deadline || a.table - b.table);
   const lastDeadline = programmes.reduce((m, p) => Math.max(m, p.deadline), -1);
 
   const plan = {
@@ -135,7 +134,7 @@ export function compile(inputs, seed) {
 
       // 7. Master's applications.
       mastersHours += given[MASTERS] * WEEKS;
-      for (const p of byDeadline) {
+      for (const p of programmes) { // table order within a month
         if (p.deadline !== m) continue;
         if (mastersHours - spent < a['masters.hoursEach'] - 1e-9 || plan.masters === 0) { events?.push({ kind: 'missed', name: p.name, why: 'hours' }); continue; }
         if (gradeNow < p.minGrade - 1e-9) { events?.push({ kind: 'missed', name: p.name, why: 'grade' }); continue; }

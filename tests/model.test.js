@@ -158,6 +158,7 @@ test('hours decide how many applications go out, earliest deadline first', () =>
   const go = (hoursEach) => one(quiet({ programmes: list, 'plan.mastersHours': 6, 'plan.mastersStart': '2027-10', 'masters.hoursEach': fix(hoursEach) })).applied;
   assert.deepEqual(go(26), ['first', 'second', 'late']);
   assert.deepEqual(go(39), ['second', 'late']);
+  assert.deepEqual(go(70), ['second']); // 130 - 70 leaves too little for a second one
   assert.deepEqual(go(80), ['late']);
   assert.deepEqual(go(140), []);
 });
@@ -268,4 +269,44 @@ test('a single version replayed on its own is the same as in the batch', () => {
   assert.deepEqual([...v.savings], [...r.savings.subarray(37 * 24, 38 * 24)]);
   assert.equal(v.state, r.state[37]);
   assert.equal(v.log.length, 24);
+});
+
+test('a job takes its hours before anything else', () => {
+  const v = compile(quiet({ 'plan.skillHours': 30, 'time.freeHours': fix(60), 'job.hours': fix(45), 'plan.jobSearchStart': '2028-04', 'plan.jobApplications': 400, 'job.chanceEach': fix(50) }), 1).version(0, true);
+  near(v.log[17].given.skills, 30, 1e-9);
+  near(v.log[18].given.skills, 15, 1e-9);
+});
+
+test('grades earned during the last year count when an application goes out', () => {
+  // Study doubles, so the average climbs from 7 to 8 with the June 2027 term (no credits before it). Bonus 100% a point on 20%.
+  const r = runMany(quiet({ ...applying, 'plan.studyHours': 30, 'grades.usualHours': 15, 'grades.gain': fix(1), 'grades.startAverage': 7, 'grades.startCredits': 0, 'masters.referenceGrade': 7, 'masters.gradeBonus': fix(100), programmes: [programme('a', 20, { deadline: '2027-10' })] }), { versions: N, seed: 22 });
+  nearShare(count(r, (i) => r.offers[i] > 0), 0.4, N);
+});
+
+test('graduating later than planned loses a place that has a cut-off', () => {
+  const late = { ...sureOffer, programmes: [programme('a', 100, { graduateBy: '2028-07' })], 'grades.slipChance': fix(40), 'grades.slipMonths': fix(2) };
+  const r = runMany(quiet(late), { versions: N, seed: 23 });
+  nearShare(count(r, (i) => r.state[i] === ABROAD), 0.95 * 0.6, N);
+});
+
+test('nobody starts a job in the month of the offer', () => {
+  const v = one(quiet({ 'plan.jobSearchStart': '2028-10', 'plan.jobApplications': 400, 'job.chanceEach': fix(50), 'job.monthsToStart': fix(0) }));
+  assert.equal(v.jobOffer, 21);
+  assert.equal(v.jobStart, 22);
+});
+
+test('internship applications that did not fit in the week do not count', () => {
+  // 20 applications x 13 h is 60 h a week, 30 h exist: half go out.
+  const r = runMany(quiet({ 'time.freeHours': fix(30), 'plan.studyHours': 0, 'plan.internshipApplications': 20, 'internship.hoursEach': fix(13), 'internship.chanceEach': fix(4) }), { versions: N, seed: 24 });
+  nearShare(count(r, (i) => r.internship[i] === 1), 1 - 0.96 ** 10, N);
+});
+
+test('an internship that starts in the month of applying never happens', () => {
+  const r = runMany(quiet({ 'plan.internshipApplications': 200, 'internship.chanceEach': fix(50), 'plan.internshipSearch': '2027-05', 'plan.internshipStart': '2027-05' }), { versions: 100, seed: 25 });
+  assert.equal(count(r, (i) => r.internship[i] === 1), 0);
+});
+
+test('the lowest point of savings is kept, the first day included', () => {
+  assert.equal(one(quiet({ 'money.start': 3, 'money.family': fix(1) })).lowest, 3);
+  near(one(quiet({ 'money.start': 10, 'money.living': fix(1) })).lowest, -14, 1e-9);
 });
