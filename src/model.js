@@ -127,6 +127,7 @@ export function compile(inputs, seed) {
       if (m === plan.internSearch && plan.internStart > m) {
         const n = plan.internApps * givenShare(INTERN_APPS);
         if (u(run, S.internship, 0) < 1 - (1 - a['internship.chanceEach']) ** n) { internship = true; events?.push({ kind: 'internshipOffer' }); }
+        else if (n > 0) events?.push({ kind: 'internshipNone' });
       }
 
       // 6. Job skills.

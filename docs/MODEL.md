@@ -197,3 +197,51 @@ Exactly one of these, in December 2028, checked in this order:
 - The ranges are independent of each other, except the decisions in section 7. In
   life, a bad year for jobs is also a bad year for internships, so real spreads are
   likely wider than the ones shown.
+
+## Comparing plans
+
+A plan to compare is your inputs with some of them changed. All plans are played with
+the same seed, so version 1,234 has the same illnesses, the same students leaving and
+the same luck at every university in each plan. Only what the change causes differs.
+
+For each result the page takes the difference in every version, and shows the mean of
+those differences. The margin after it is 2.576 standard errors (99%) of that mean. A
+difference smaller than its margin is shown as *no clear difference*.
+
+## Ranking what matters
+
+One input at a time is moved, everything else stays as you set it, and the luck stays
+the same. The ranking orders inputs by how far the result travels between the two ends
+and your own value.
+
+- **What you do not know**: each range is set to its lowest value in every version,
+  then to its highest. For the programmes, all chances move together.
+- **What you decide**: each choice is moved down and up by a fixed step, shown in the
+  table. A choice from a list is compared with each other option. The programmes are
+  compared between applying to none and to all on the list.
+
+Facts about you, goals and the months of the master's calendar are not in it. Inputs
+that only matter together are missed by moving one at a time. An input with a wide
+range ranks high partly because the range is wide: that says where finding out more
+would help.
+
+## Keeping a forecast and scoring it
+
+A kept forecast stores the day it was made, its inputs, 19 points of the spread (5%,
+10%, … 95%) of savings, own income and grade average for each month, and the share of
+versions for four yes-or-no questions. It is never recalculated.
+
+Only months after the month in which the forecast was made count, and a yes-or-no
+answer counts only if it became known after that month.
+
+- **Inside the band**: a good forecast has the true value inside its 8-in-10 band
+  about 8 times in 10. Always inside means the ranges were too wide.
+- **Miss**: the average over the 19 points of 2 × (level − 1 if the truth is below the
+  point, otherwise level) × (truth − point). It is close to the usual CRPS: for a
+  forecast that names a single number it equals the plain distance to the truth.
+  Lower is better, and hedging or false confidence both cost.
+- **Yes or no**: (share − 1)² if it happened, share² if not (the Brier score). Saying
+  50 out of 100 to everything scores 0.25.
+
+The months of one life hang together: one lucky job makes many months look good. Two
+years of one person can show that a forecast was badly off, never that it was right.

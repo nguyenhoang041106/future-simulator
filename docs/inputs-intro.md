@@ -24,6 +24,11 @@ Rules:
   still loads.
 - `yours` is optional: a list of ids to mark as your own numbers. Without it, every
   entry in the file is marked as yours, which is what another tool wants.
+- `plans` is optional: up to three plans to compare, each `{ "name", "changes" }`.
+  `changes` holds ids from the list below with their new values, plus `"apply"`:
+  `"none"` or `"all"` for the programmes. Example:
+  `"plans": [{ "name": "Two more students", "changes": { "plan.students": 5 } }]`
+  Terms and the programme list itself cannot be changed in a plan.
 - **range** is `{ "low": …, "likely": …, "high": … }`, in that order of size.
 - **month** is text such as `"2028-06"`.
 - Money is in million VND, hourly rates in thousand VND, percentages as typed on the

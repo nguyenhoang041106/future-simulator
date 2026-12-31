@@ -104,3 +104,18 @@ test('typed numbers may use a comma or a point, and rubbish is not guessed at', 
   // 1.500 could mean 1.5 or 1500, so it is refused.
   for (const bad of ['1.500', '120,000', '', '1.000,5', '1,000,000', '5tr', '1e5', '--1']) assert.ok(Number.isNaN(parseNumber(bad)), bad);
 });
+
+test('plans travel with the inputs, and bad ones are skipped and named', () => {
+  const inputs = exampleInputs(), plans = [{ name: 'More lessons', changes: { 'plan.students': 5, apply: 'none' } }];
+  assert.deepEqual(parseFile(writeFile({ name: 'x', inputs, yours: [], plans }), inputs, []).plans, plans);
+  assert.equal(parseFile(writeFile({ name: 'x', inputs, yours: [] }), inputs, []).plans, undefined);
+  const odd = [{ name: 'Odd', changes: { 'plan.students': -1, 'plan.studyHours': 20, nonsense: 1, apply: 'some', terms: [] } }, { name: 5 }];
+  const { plans: kept, notes } = parseFile(JSON.stringify({ format: 'future-simulator-inputs', version: 1, inputs: {}, plans: odd }), inputs, []);
+  assert.deepEqual(kept, [{ name: 'Odd', changes: { 'plan.studyHours': 20 } }]);
+  assert.equal(notes.length, 5);
+});
+
+test('at most three plans are kept', () => {
+  const plans = Array.from({ length: 5 }, (_, k) => ({ name: `P${k}`, changes: {} })), r = parseFile(writeFile({ name: '', inputs: exampleInputs(), yours: [], plans }), exampleInputs(), []);
+  assert.equal(r.plans.length, 3); assert.equal(r.notes.length, 2);
+});

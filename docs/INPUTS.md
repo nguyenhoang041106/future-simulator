@@ -24,6 +24,11 @@ Rules:
   still loads.
 - `yours` is optional: a list of ids to mark as your own numbers. Without it, every
   entry in the file is marked as yours, which is what another tool wants.
+- `plans` is optional: up to three plans to compare, each `{ "name", "changes" }`.
+  `changes` holds ids from the list below with their new values, plus `"apply"`:
+  `"none"` or `"all"` for the programmes. Example:
+  `"plans": [{ "name": "Two more students", "changes": { "plan.students": 5 } }]`
+  Terms and the programme list itself cannot be changed in a plan.
 - **range** is `{ "low": …, "likely": …, "high": … }`, in that order of size.
 - **month** is text such as `"2028-06"`.
 - Money is in million VND, hourly rates in thousand VND, percentages as typed on the
@@ -62,13 +67,13 @@ belongs to a made-up student, *guess* has not been measured by anyone we found, 
 | `plan.sideStart` | Other paid work starts | month |  | 2027-03 | example |
 | `plan.skillHours` | Job skills and portfolio | number | h a week | 4 | example |
 | `plan.internshipApplications` | Internship applications | whole number | in total | 15 | example |
-| `plan.internshipSearch` | Month you send them | month |  | 2027-04 | example |
+| `plan.internshipSearch` | Month you send internship applications | month |  | 2027-04 | example |
 | `plan.internshipStart` | Internship starts | month |  | 2027-07 | example |
 | `plan.internshipMonths` | Internship length | whole number | months | 2 | example |
 | `plan.jobSearchStart` | Job search starts | month |  | 2028-04 | example |
 | `plan.jobApplications` | Job applications | number | a month | 10 | example |
 | `plan.mastersHours` | Work on master's applications | number | h a week | 5 | example |
-| `plan.mastersStart` | That work starts | month |  | 2027-08 | example |
+| `plan.mastersStart` | Work on master's applications starts | month |  | 2027-08 | example |
 | `plan.priority` | When the week is too full | one word | `lessons`, `study`, `equal` | lessons | example |
 | `plan.preference` | Funded master's or job, if both come | one word | `masters`, `job` | masters | example |
 
@@ -99,8 +104,8 @@ belongs to a made-up student, *guess* has not been measured by anyone we found, 
 | `tutoring.leaveChance` | Chance a student stops | range | % each month | 2 / 5 / 10 | guess |
 | `tutoring.refillChance` | Chance an empty place fills | range | % each month | 15 / 30 / 60 | guess |
 | `side.rate` | Other paid work, price of a paid hour | range | thousand VND | 80 / 150 / 250 | guess |
-| `side.paidShare` | Share of those hours that are paid | range | % | 20 / 45 / 75 | guess |
-| `side.rampMonths` | Months until work is steady | range | months | 2 / 5 / 9 | guess |
+| `side.paidShare` | Share of other work hours that are paid | range | % | 20 / 45 / 75 | guess |
+| `side.rampMonths` | Months until other work is steady | range | months | 2 / 5 / 9 | guess |
 
 ## Money
 
@@ -135,10 +140,10 @@ belongs to a made-up student, *guess* has not been measured by anyone we found, 
 |---|---|---|---|---|---|
 | `programmes` | Programmes | list of programmes |  | a list, see below | guess |
 | `masters.referenceGrade` | Average those chances are meant for | number | out of 10 | 7.5 | guess |
-| `masters.gradeBonus` | Better odds per grade point above it | range | % | 20 / 60 / 120 | guess |
-| `masters.alike` | How alike the decisions are | range | % | 20 / 45 / 75 | guess |
-| `masters.hoursEach` | Hours for one application | range | h | 12 / 22 / 40 | guess |
-| `masters.decisionMonth` | Month you know the answers | month |  | 2028-05 | guess |
+| `masters.gradeBonus` | Better odds per grade point above that average | range | % | 20 / 60 / 120 | guess |
+| `masters.alike` | How alike the programmes' decisions are | range | % | 20 / 45 / 75 | guess |
+| `masters.hoursEach` | Hours for one master's application | range | h | 12 / 22 / 40 | guess |
+| `masters.decisionMonth` | Month you know the programmes' answers | month |  | 2028-05 | guess |
 | `masters.startMonth` | Month you would leave | month |  | 2028-09 | guess |
 | `masters.papersFail` | Chance visa or papers fail | range | % | 2 / 5 / 15 | guess |
 | `masters.upFront` | Cash needed before leaving | range | million VND | 25 / 40 / 70 | guess |

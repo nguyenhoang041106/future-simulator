@@ -13,6 +13,7 @@ function sentence(e, before) {
     case 'badMonth': return 'A bad month: hours were lost.';
     case 'grade': return `Term grade ${short(e.grade)}, after ${short(e.hours, 0)} h of study a week.`;
     case 'internshipOffer': return 'Got the internship.';
+    case 'internshipNone': return 'None of the internship applications worked.';
     case 'applied': return `Applied to ${e.name}.`;
     case 'missed': return `${e.name} not sent: ${{ hours: 'not enough hours put into applications', grade: 'grade average below its minimum', graduation: 'graduation is after its cut-off' }[e.why]}.`;
     case 'answers': return e.offers.length ? `Funded offer from ${e.offers.join(', ')} (${plural(e.applied, 'application')}).` : `No funded offer from ${plural(e.applied, 'application')}.`;

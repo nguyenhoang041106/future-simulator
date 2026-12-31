@@ -34,3 +34,9 @@ test('the assumptions of one version are listed with their place in the range', 
   assert.ok(row.place >= 0 && row.place <= 1);
   assert.ok(rows.every((x) => x.id !== 'money.tuition')); // no spread, nothing to show
 });
+
+test('the story says so when no internship application worked', () => {
+  const none = compile(quiet({ 'plan.internshipApplications': 5 }), 1).version(0, true);
+  assert.ok(story(none).some((m) => m.lines.includes('None of the internship applications worked.')));
+  assert.ok(!story(compile(quiet(), 1).version(0, true)).some((m) => m.lines.some((l) => /internship/i.test(l))));
+});

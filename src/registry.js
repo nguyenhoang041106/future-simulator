@@ -1,5 +1,6 @@
 // Every input: what it is, its unit, its limits, its example value and how well founded that value is.
 // role:   'choice' (you decide), 'fact' (about you today), 'assumption' (unknown, a range), 'goal'
+// nudge:  how far the ranking moves a choice down and up
 // status: 'example' (made-up student), 'guess' (nobody measured it), 'sourced' (a published figure, see source)
 
 const r = (low, likely, high) => ({ low, likely, high });
@@ -33,21 +34,21 @@ export const INPUTS = [
   { id: 'money.start', section: 'you', role: 'fact', kind: 'number', label: 'Savings on 1 January 2027', unit: 'million VND', min: -1000, max: 10000, value: 10, status: 'example', help: 'Money you could spend. Use a minus sign for debt.', first: 7 },
 
   // --- Your plan -----------------------------------------------------------------
-  { id: 'plan.studyHours', section: 'plan', role: 'choice', kind: 'number', label: 'Study outside class, in term', unit: 'h a week', min: 0, max: 80, value: 18, status: 'example', help: 'Homework, projects and revision in term months.' },
-  { id: 'plan.students', section: 'plan', role: 'choice', kind: 'whole', label: 'Tutoring students', unit: 'places', min: 0, max: 20, value: 3, status: 'example', help: 'Places you try to keep filled. All are filled at the start.', first: 3 },
-  { id: 'plan.lessonHours', section: 'plan', role: 'choice', kind: 'number', label: 'Paid lesson time per student', unit: 'h a week', min: 0, max: 20, value: 3, status: 'example', help: 'Hours you are paid for.' },
-  { id: 'plan.prepHours', section: 'plan', role: 'choice', kind: 'number', label: 'Preparation and travel per student', unit: 'h a week', min: 0, max: 20, value: 1.5, status: 'example', help: 'Unpaid hours each student costs you.' },
-  { id: 'plan.sideHours', section: 'plan', role: 'choice', kind: 'number', label: 'Other paid work', unit: 'h a week', min: 0, max: 60, value: 3, status: 'example', help: 'Freelance work or a small service, including the time spent finding clients. 0 for none.' },
-  { id: 'plan.sideStart', section: 'plan', role: 'choice', kind: 'month', label: 'Other paid work starts', min: 0, max: 60, value: '2027-03', status: 'example', help: '' },
-  { id: 'plan.skillHours', section: 'plan', role: 'choice', kind: 'number', label: 'Job skills and portfolio', unit: 'h a week', min: 0, max: 60, value: 4, status: 'example', help: 'Practice that makes job applications stronger.' },
-  { id: 'plan.internshipApplications', section: 'plan', role: 'choice', kind: 'whole', label: 'Internship applications', unit: 'in total', min: 0, max: 500, value: 15, status: 'example', help: 'All sent in one month. 0 for no internship.' },
-  { id: 'plan.internshipSearch', section: 'plan', role: 'choice', kind: 'month', label: 'Month you send them', min: 0, max: 60, value: '2027-04', status: 'example', help: '' },
-  { id: 'plan.internshipStart', section: 'plan', role: 'choice', kind: 'month', label: 'Internship starts', min: 0, max: 60, value: '2027-07', status: 'example', help: 'Must be later than the month you apply.' },
-  { id: 'plan.internshipMonths', section: 'plan', role: 'choice', kind: 'whole', label: 'Internship length', unit: 'months', min: 1, max: 12, value: 2, status: 'example', help: '' },
-  { id: 'plan.jobSearchStart', section: 'plan', role: 'choice', kind: 'month', label: 'Job search starts', min: 0, max: 60, value: '2028-04', status: 'example', help: 'For a graduate job. It can begin before you graduate.' },
-  { id: 'plan.jobApplications', section: 'plan', role: 'choice', kind: 'number', label: 'Job applications', unit: 'a month', min: 0, max: 300, value: 10, status: 'example', help: 'While searching.' },
-  { id: 'plan.mastersHours', section: 'plan', role: 'choice', kind: 'number', label: "Work on master's applications", unit: 'h a week', min: 0, max: 60, value: 5, status: 'example', help: 'Essays, references, forms and tests. Hours limit how many applications get finished.' },
-  { id: 'plan.mastersStart', section: 'plan', role: 'choice', kind: 'month', label: 'That work starts', min: 0, max: 60, value: '2027-08', status: 'example', help: '' },
+  { id: 'plan.studyHours', section: 'plan', role: 'choice', kind: 'number', label: 'Study outside class, in term', unit: 'h a week', min: 0, max: 80, value: 18, status: 'example', help: 'Homework, projects and revision in term months.', nudge: 5 },
+  { id: 'plan.students', section: 'plan', role: 'choice', kind: 'whole', label: 'Tutoring students', unit: 'places', min: 0, max: 20, value: 3, status: 'example', help: 'Places you try to keep filled. All are filled at the start.', first: 3, nudge: 1 },
+  { id: 'plan.lessonHours', section: 'plan', role: 'choice', kind: 'number', label: 'Paid lesson time per student', unit: 'h a week', min: 0, max: 20, value: 3, status: 'example', help: 'Hours you are paid for.', nudge: 1 },
+  { id: 'plan.prepHours', section: 'plan', role: 'choice', kind: 'number', label: 'Preparation and travel per student', unit: 'h a week', min: 0, max: 20, value: 1.5, status: 'example', help: 'Unpaid hours each student costs you.', nudge: 0.5 },
+  { id: 'plan.sideHours', section: 'plan', role: 'choice', kind: 'number', label: 'Other paid work', unit: 'h a week', min: 0, max: 60, value: 3, status: 'example', help: 'Freelance work or a small service, including the time spent finding clients. 0 for none.', nudge: 3 },
+  { id: 'plan.sideStart', section: 'plan', role: 'choice', kind: 'month', label: 'Other paid work starts', min: 0, max: 60, value: '2027-03', status: 'example', help: '', nudge: 3 },
+  { id: 'plan.skillHours', section: 'plan', role: 'choice', kind: 'number', label: 'Job skills and portfolio', unit: 'h a week', min: 0, max: 60, value: 4, status: 'example', help: 'Practice that makes job applications stronger.', nudge: 3 },
+  { id: 'plan.internshipApplications', section: 'plan', role: 'choice', kind: 'whole', label: 'Internship applications', unit: 'in total', min: 0, max: 500, value: 15, status: 'example', help: 'All sent in one month. 0 for no internship.', nudge: 10 },
+  { id: 'plan.internshipSearch', section: 'plan', role: 'choice', kind: 'month', label: 'Month you send internship applications', min: 0, max: 60, value: '2027-04', status: 'example', help: '', nudge: 1 },
+  { id: 'plan.internshipStart', section: 'plan', role: 'choice', kind: 'month', label: 'Internship starts', min: 0, max: 60, value: '2027-07', status: 'example', help: 'Must be later than the month you apply.', nudge: 1 },
+  { id: 'plan.internshipMonths', section: 'plan', role: 'choice', kind: 'whole', label: 'Internship length', unit: 'months', min: 1, max: 12, value: 2, status: 'example', help: '', nudge: 1 },
+  { id: 'plan.jobSearchStart', section: 'plan', role: 'choice', kind: 'month', label: 'Job search starts', min: 0, max: 60, value: '2028-04', status: 'example', help: 'For a graduate job. It can begin before you graduate.', nudge: 2 },
+  { id: 'plan.jobApplications', section: 'plan', role: 'choice', kind: 'number', label: 'Job applications', unit: 'a month', min: 0, max: 300, value: 10, status: 'example', help: 'While searching.', nudge: 5 },
+  { id: 'plan.mastersHours', section: 'plan', role: 'choice', kind: 'number', label: "Work on master's applications", unit: 'h a week', min: 0, max: 60, value: 5, status: 'example', help: 'Essays, references, forms and tests. Hours limit how many applications get finished.', nudge: 3 },
+  { id: 'plan.mastersStart', section: 'plan', role: 'choice', kind: 'month', label: "Work on master's applications starts", min: 0, max: 60, value: '2027-08', status: 'example', help: '', nudge: 2 },
   { id: 'plan.priority', section: 'plan', role: 'choice', kind: 'pick', label: 'When the week is too full', value: 'lessons', status: 'example', help: 'What keeps its hours when not everything fits.', options: [
     ['lessons', 'Lessons first, cut the rest'], ['study', 'Study first, cut the rest'], ['equal', 'Cut everything equally']] },
   { id: 'plan.preference', section: 'plan', role: 'choice', kind: 'pick', label: "Funded master's or job, if both come", value: 'masters', status: 'example', help: '', options: [
@@ -71,8 +72,8 @@ export const INPUTS = [
   { id: 'tutoring.leaveChance', section: 'tutoring', role: 'assumption', kind: 'range', percent: true, label: 'Chance a student stops', unit: '% each month', min: 0, max: 100, value: r(2, 5, 10), status: 'guess', help: 'For each student.' },
   { id: 'tutoring.refillChance', section: 'tutoring', role: 'assumption', kind: 'range', percent: true, label: 'Chance an empty place fills', unit: '% each month', min: 0, max: 100, value: r(15, 30, 60), status: 'guess', help: 'For each empty place.' },
   { id: 'side.rate', section: 'tutoring', role: 'assumption', kind: 'range', label: 'Other paid work, price of a paid hour', unit: 'thousand VND', min: 0, max: 5000, value: r(80, 150, 250), status: 'guess', help: '' },
-  { id: 'side.paidShare', section: 'tutoring', role: 'assumption', kind: 'range', percent: true, label: 'Share of those hours that are paid', unit: '%', min: 0, max: 100, value: r(20, 45, 75), status: 'guess', help: 'The rest goes on finding clients and unpaid changes.' },
-  { id: 'side.rampMonths', section: 'tutoring', role: 'assumption', kind: 'range', label: 'Months until work is steady', unit: 'months', min: 1, max: 36, value: r(2, 5, 9), status: 'guess', help: 'Income from it grows evenly until then.' },
+  { id: 'side.paidShare', section: 'tutoring', role: 'assumption', kind: 'range', percent: true, label: 'Share of other work hours that are paid', unit: '%', min: 0, max: 100, value: r(20, 45, 75), status: 'guess', help: 'The rest goes on finding clients and unpaid changes.' },
+  { id: 'side.rampMonths', section: 'tutoring', role: 'assumption', kind: 'range', label: 'Months until other work is steady', unit: 'months', min: 1, max: 36, value: r(2, 5, 9), status: 'guess', help: 'Income from it grows evenly until then.' },
 
   // --- Money ---------------------------------------------------------------------
   { id: 'money.family', section: 'money', role: 'assumption', kind: 'range', label: 'Family support', unit: 'million VND a month', min: 0, max: 1000, value: r(3, 4, 5), status: 'example', help: 'Include tuition money here if your family pays it.', first: 6 },
@@ -111,10 +112,10 @@ export const INPUTS = [
     ['ntust', 'NTUST (Taiwan)', false, '2028-03', null, null, r(5, 18, 40), 'The scholarship may not cover rent off campus', 'https://oia-r.ntust.edu.tw/var/file/60/1060/img/1147/126125013.pdf'],
   ].map(([id, name, apply, deadline, minGrade, graduateBy, chance, note, source]) => ({ id, name, apply, deadline, minGrade, graduateBy, chance, note, source })) },
   { id: 'masters.referenceGrade', section: 'masters', role: 'assumption', kind: 'number', label: 'Average those chances are meant for', unit: 'out of 10', min: 0, max: 10, value: 7.5, status: 'guess', help: '' },
-  { id: 'masters.gradeBonus', section: 'masters', role: 'assumption', kind: 'range', percent: true, label: 'Better odds per grade point above it', unit: '%', min: 0, max: 500, value: r(20, 60, 120), status: 'guess', help: 'A point below makes the odds worse by as much.' },
-  { id: 'masters.alike', section: 'masters', role: 'assumption', kind: 'range', percent: true, label: 'How alike the decisions are', unit: '%', min: 0, max: 100, value: r(20, 45, 75), status: 'guess', help: '0: each university decides on its own. 100: a strong file wins everywhere and a weak one nowhere. It does not change any single chance, only whether offers come together.' },
-  { id: 'masters.hoursEach', section: 'masters', role: 'assumption', kind: 'range', label: 'Hours for one application', unit: 'h', min: 0, max: 500, value: r(12, 22, 40), status: 'guess', help: '' },
-  { id: 'masters.decisionMonth', section: 'masters', role: 'assumption', kind: 'month', label: 'Month you know the answers', min: 0, max: 60, value: '2028-05', status: 'guess', help: '' },
+  { id: 'masters.gradeBonus', section: 'masters', role: 'assumption', kind: 'range', percent: true, label: 'Better odds per grade point above that average', unit: '%', min: 0, max: 500, value: r(20, 60, 120), status: 'guess', help: 'A point below makes the odds worse by as much.' },
+  { id: 'masters.alike', section: 'masters', role: 'assumption', kind: 'range', percent: true, label: "How alike the programmes' decisions are", unit: '%', min: 0, max: 100, value: r(20, 45, 75), status: 'guess', help: '0: each university decides on its own. 100: a strong file wins everywhere and a weak one nowhere. It does not change any single chance, only whether offers come together.' },
+  { id: 'masters.hoursEach', section: 'masters', role: 'assumption', kind: 'range', label: "Hours for one master's application", unit: 'h', min: 0, max: 500, value: r(12, 22, 40), status: 'guess', help: '' },
+  { id: 'masters.decisionMonth', section: 'masters', role: 'assumption', kind: 'month', label: "Month you know the programmes' answers", min: 0, max: 60, value: '2028-05', status: 'guess', help: '' },
   { id: 'masters.startMonth', section: 'masters', role: 'assumption', kind: 'month', label: 'Month you would leave', min: 1, max: 60, value: '2028-09', status: 'guess', help: '' },
   { id: 'masters.papersFail', section: 'masters', role: 'assumption', kind: 'range', percent: true, label: 'Chance visa or papers fail', unit: '%', min: 0, max: 100, value: r(2, 5, 15), status: 'guess', help: '' },
   { id: 'masters.upFront', section: 'masters', role: 'assumption', kind: 'range', label: 'Cash needed before leaving', unit: 'million VND', min: 0, max: 5000, value: r(25, 40, 70), status: 'guess', help: 'Flight, visa, deposit, first weeks. If your family would pay part of it, lower this.', first: 9 },

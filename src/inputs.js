@@ -26,8 +26,8 @@ export function parseNumber(text) {
   return Number(t.replace(',', '.'));
 }
 
-const isNumber = (x) => typeof x === 'number' && Number.isFinite(x);
-const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+export const isNumber = (x) => typeof x === 'number' && Number.isFinite(x);
+export const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 
 function numberProblem(x, min, max) {
   if (!isNumber(x)) return 'Needs a number, such as 7.5.';
@@ -134,8 +134,30 @@ function clean(input, v) {
   return v;
 }
 
-export function writeFile({ name, inputs, yours }) {
-  return JSON.stringify({ format: FORMAT, version: FORMAT_VERSION, name, yours, inputs }, null, 2) + '\n';
+// Inputs a plan can change. The lists have editors of their own; `apply` stands for ticking none or all programmes.
+export const canPlan = (input) => !['terms', 'programmes'].includes(input.kind);
+export const MOST_PLANS = 3;
+
+function cleanPlans(list, notes) {
+  if (!Array.isArray(list)) { notes.push('The plans to compare were skipped: they have to be a list.'); return []; }
+  const plans = [];
+  for (const p of list) {
+    if (!isObject(p) || typeof p.name !== 'string' || p.name.length > 60 || !isObject(p.changes)) { notes.push('A plan to compare was skipped: it needs a name and its changes.'); continue; }
+    if (plans.length === MOST_PLANS) { notes.push(`The plan "${p.name}" was skipped: ${MOST_PLANS} are the most this page compares.`); continue; }
+    const changes = {};
+    for (const [id, value] of Object.entries(p.changes)) {
+      const input = Object.hasOwn(BY_ID, id) && canPlan(BY_ID[id]) ? BY_ID[id] : null;
+      const problem = id === 'apply' ? (['none', 'all'].includes(value) ? null : 'Has to be none or all.') : input ? checkValue(input, value) : 'A plan cannot change it.';
+      if (problem) notes.push(`"${id.slice(0, 60)}" in the plan "${p.name}" was skipped. ${problem}`);
+      else changes[id] = structuredClone(input ? clean(input, value) : value);
+    }
+    plans.push({ name: p.name, changes });
+  }
+  return plans;
+}
+
+export function writeFile({ name, inputs, yours, plans }) {
+  return JSON.stringify({ format: FORMAT, version: FORMAT_VERSION, name, yours, inputs, plans }, null, 2) + '\n';
 }
 
 // Returns the inputs in use with the file's values laid over them. Entries the file lacks stay as they were.
@@ -155,5 +177,6 @@ export function parseFile(text, current, currentYours) {
   }
   const marked = Array.isArray(data.yours) ? taken.filter((id) => data.yours.includes(id)) : taken;
   const yours = [...new Set([...currentYours.filter((id) => !taken.includes(id)), ...marked])];
-  return { name: typeof data.name === 'string' ? data.name.slice(0, 80) : '', inputs, yours, notes };
+  const plans = data.plans === undefined ? {} : { plans: cleanPlans(data.plans, notes) };
+  return { name: typeof data.name === 'string' ? data.name.slice(0, 80) : '', inputs, yours, notes, ...plans };
 }
