@@ -1,0 +1,15 @@
+{
+  "format": "money-summary",
+  "version": 1,
+  "generated": "2026-12-31",
+  "currency": "VND",
+  "months": [
+    { "month": "2026-09", "income": 7600000, "spending": 5200000 },
+    { "month": "2026-10", "income": 8100000, "spending": 5900000 },
+    { "month": "2026-11", "income": 7900000, "spending": 6300000 },
+    { "month": "2026-12", "income": 8400000, "spending": 7400000 }
+  ],
+  "goals": [
+    { "name": "Example goal", "target": 40000000, "saved": 10000000, "months_left": 15 }
+  ]
+}

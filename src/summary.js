@@ -2,6 +2,7 @@
 import { MONTHS } from './registry.js';
 import { ABROAD, JOB, LOOKING, STUDYING } from './model.js';
 import { quantile } from './stats.js';
+import { short } from './story.js';
 
 const ENDINGS = [
   [ABROAD, 'abroad', "On a funded master's"], [JOB, 'job', 'Graduate job, started or signed'],
@@ -44,6 +45,19 @@ export function summarise(run, inputs) {
     fullWeeks: byMonth((i, m) => run.overfull[i * MONTHS + m] === 1),
     programmes: inputs.programmes.filter((p) => p.apply).map((p) => ({ id: p.id, name: p.name, applied: run.programmes[p.id]?.applied ?? 0, offers: run.programmes[p.id]?.offers ?? 0 })),
   };
+}
+
+// The goals and risks, as shares. What cannot happen with these inputs is left out.
+export function mainResults(s, inputs) {
+  const applies = inputs.programmes.some((p) => p.apply);
+  return [
+    { label: `Goal: ${short(inputs['goals.savings'])} million saved by 31 August 2028`, share: s.goals.savings },
+    { label: `Goal: ${short(inputs['goals.income'])} million own income a month in 2027`, share: s.goals.income },
+    { label: `Goal: final average of ${short(inputs['goals.grade'], 2)}`, share: s.goals.grade },
+    { label: 'Savings drop below zero at some point', share: s.belowZero },
+    ...(inputs['plan.internshipApplications'] > 0 ? [{ label: 'Got an internship', share: s.internship }] : []),
+    ...(applies ? [{ label: 'Got at least one funded offer', share: s.anyOffer }, { label: 'Had an offer, but not the cash to leave', share: s.shortOfCash }] : []),
+  ];
 }
 
 // The version with a given ending (0 for any) whose final savings sit at `place` (0 lowest, 0.5 middle, 1 highest).

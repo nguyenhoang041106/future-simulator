@@ -1,5 +1,6 @@
 // Drives the built page in a real browser. Needs Playwright and a Chromium:
 //   PLAYWRIGHT=/path/to/playwright CHROMIUM=/path/to/chrome node tests/browser.mjs [folder for pictures]
+// ONLY="some words" runs the checks whose name matches.
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
@@ -14,6 +15,7 @@ import { OUTCOMES, valuesOf, meanOf, difference, withChanges } from '../src/comp
 import { ranker, ordered } from '../src/rank.js';
 import { makeForecast, scoreForecast, writeRecord } from '../src/record.js';
 import { short } from '../src/story.js';
+import { makeNote } from '../src/note.js';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
 const pictures = process.argv[2], tmp = mkdtempSync(join(tmpdir(), 'fs-'));
@@ -22,6 +24,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM, ar
 let passed = 0;
 
 async function check(name, run, { today, ...options } = {}) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, ...options });
   const page = await context.newPage(), problems = [];
   page.setDefaultTimeout(12000);
@@ -175,6 +178,46 @@ await Promise.all([
     await page.getByRole('button', { name: 'Use the inputs of New year' }).click(); await settle(page);
     assert.equal(await row(page, 'money.start').locator('input').inputValue(), '10');
   }, { today: '2027-06-20' }),
+  check('the note is the tested one, with plans and ranking, whatever tab is open', async (page) => {
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#note')]);
+    assert.equal(download.suggestedFilename(), 'Future simulator 2027-03-05.md');
+    const inputs = exampleInputs(), play = (i) => runMany(i, { versions: 10000, seed: 1 }), run = play(inputs), r = ranker(inputs, { versions: 4000, seed: 1 }); while (!r.step(1e5));
+    const plans = [['Example: two more students', { 'plan.students': 5 }], ["Example: no master's applications", { apply: 'none' }]].map(([name, changes]) => { const i = withChanges(inputs, changes); return { name, changes, inputs: i, run: play(i) }; });
+    const model = await page.locator('meta[name=model-version]').getAttribute('content');
+    assert.equal(readFileSync(await download.path(), 'utf8'), makeNote({ day: '2027-03-05', model, seed: 1, inputs, yours: [], run, s: summarise(run, inputs), plans, rank: r.rows, record: { forecasts: [], happened: { months: {}, events: {} } } }));
+    assert.match(await page.locator('#message').innerText(), /Future simulator 2027-03-05\.md.*cannot reach your notes/s);
+    assert.ok(await page.locator('#note').isEnabled());
+    const from = Date.now(); await tab(page, 'What matters most'); await ranked(page); assert.ok(Date.now() - from < 2500, 'the ranking was worked out twice');
+  }, { today: '2027-03-05' }),
+  check('a note is not saved from inputs that are wrong or change meanwhile', async (page) => {
+    let saved = 0; page.on('download', () => saved++);
+    await show(page, 'money.start'); const box = row(page, 'money.start').locator('input').first();
+    await box.fill('abc'); await page.click('#note');
+    assert.match(await page.locator('#message').innerText(), /Not saved yet/);
+    await box.fill('22'); await page.click('#note'); // the new input has not been played yet
+    await page.waitForFunction(() => /^Preparing the note/.test(document.getElementById('busy').textContent));
+    await box.fill('23'); await page.getByText('No note was saved, because an input changed').waitFor();
+    await settle(page);
+    await page.evaluate(() => { const type = (x) => { const i = document.querySelector('#in-money-start input'); i.value = x; i.dispatchEvent(new Event('input', { bubbles: true })); }; type('24'); document.getElementById('note').click(); type('-'); });
+    await page.getByText('Not saved yet').waitFor(); await box.fill('23'); await settle(page);
+    assert.ok(await page.locator('#note').isEnabled()); assert.equal(saved, 0);
+    await tab(page, 'Compare plans'); await compared(page); await page.locator('.plan').first().locator('.fields input').first().fill('999');
+    const [download] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#note')]), text = readFileSync(await download.path(), 'utf8');
+    assert.match(text, /\| Savings on 1 January 2027 \| 23 million VND \| Yours \|/); assert.match(text, /1 of \d+ inputs were set/);
+    assert.doesNotMatch(text, /two more students/); assert.match(await page.locator('#message').innerText(), /two more students is not shown/);
+  }),
+  check('a money file sets the living cost, and Undo takes it back', async (page) => {
+    const months = [['2026-10', 5.2e6], ['2026-11', 6.1e6], ['2026-12', 8e6]].map(([month, spending]) => ({ month, income: 4e6, spending }));
+    const path = join(tmp, 'money-summary.json'), load = async (data) => { writeFileSync(path, JSON.stringify(data)); await page.setInputFiles('#file', path); await settle(page); };
+    const data = { format: 'money-summary', version: 1, generated: '2026-12-31', currency: 'VND', months, goals: [] };
+    await load(data); await show(page, 'money.living');
+    const values = () => row(page, 'money.living').locator('input').evaluateAll((list) => list.map((i) => i.value));
+    assert.deepEqual(await values(), ['5.2', '6.1', '8']); assert.match(await row(page, 'money.living').innerText(), /Yours/);
+    assert.match(await page.locator('#message').innerText(), /5\.2 \/ 6\.1 \/ 8 million/);
+    await page.getByRole('button', { name: 'Undo' }).click(); await settle(page); await show(page, 'money.living');
+    assert.deepEqual(await values(), ['5', '6', '7.5']);
+    await load({ ...data, months: months.slice(1) }); assert.match(await page.locator('#message').innerText(), /was not loaded.*at least 3/s); await show(page, 'money.living'); assert.deepEqual(await values(), ['5', '6', '7.5']);
+  }),
   check('before 2027 there is nothing to fill in, and the empty view explains itself', async (page) => {
     await tab(page, 'Forecast and outcome');
     const text = await page.locator('#output').innerText();

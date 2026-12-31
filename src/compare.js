@@ -1,6 +1,8 @@
 // Plans side by side. Every plan has the same luck, so what differs is what the change causes.
 import { MONTHS } from './registry.js';
 import { ABROAD, JOB } from './model.js';
+import { outOf100 } from './stats.js';
+import { short } from './story.js';
 
 const income2027 = (run, i) => { let sum = 0; for (let m = 0; m < 12; m++) sum += run.income[i * MONTHS + m]; return sum / 12; };
 const yes = (condition) => (condition ? 1 : 0);
@@ -38,6 +40,16 @@ export function difference(a, b) {
   for (let i = 0; i < n; i++) squares += (b[i] - a[i] - mean) ** 2;
   const margin = 2.576 * Math.sqrt(squares / (n - 1) / n);
   return { mean, margin, clear: Math.abs(mean) > margin + 1e-9, more: more / n, fewer: fewer / n };
+}
+
+const plus = (x, digits) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${short(Math.abs(x), digits)}`;
+
+// The difference in words, and in how many of 100 versions the change alters the result.
+export function tellDifference(outcome, d) {
+  const share = outcome.kind === 'share', digits = share ? 1 : outcome.digits, scale = share ? 100 : 1, least = 0.5 * 10 ** -digits;
+  if (d.more + d.fewer === 0) return { text: 'the same', versions: null };
+  const text = !d.clear ? 'no clear difference' : Math.abs(d.mean * scale) < least ? `less than ${short(least * 2, digits)} apart` : `${plus(d.mean * scale, digits)} ± ${short(Math.max(d.margin * scale, least * 2), digits)}`;
+  return { text, versions: share ? `new in ${outOf100(d.more)}, gone in ${outOf100(d.fewer)}` : `higher in ${outOf100(d.more)}, lower in ${outOf100(d.fewer)}` };
 }
 
 // `apply` is the one change that is not an input: 'none' or 'all' of the programmes on the list.

@@ -2,13 +2,15 @@
 import { INPUTS, BY_ID, SECTIONS, MONTHS, exampleInputs } from '../src/registry.js';
 import { checkInputs, checkValue, monthIndex, monthText, monthLabel, parseNumber, parseFile, writeFile } from '../src/inputs.js';
 import { compile, emptyRun, fillRun } from '../src/model.js';
-import { summarise, pickVersion } from '../src/summary.js';
+import { summarise, mainResults, pickVersion } from '../src/summary.js';
 import { histogram, outOf100, samplingError } from '../src/stats.js';
 import { story, assumptionRows, short } from '../src/story.js';
-import { $, app, card, examplePlans, million, outOf, numberField, monthField, rangeFields, valueFields } from './shared.js';
-import { drawCompare } from './view-compare.js';
-import { drawRank } from './view-rank.js';
+import { $, MODEL_VERSION, localDay, app, card, examplePlans, million, outOf, numberField, monthField, rangeFields, valueFields } from './shared.js';
+import { drawCompare, planSets, planPlayer } from './view-compare.js';
+import { drawRank, rankPlayer } from './view-rank.js';
 import { drawRecord } from './view-record.js';
+import { makeNote, noteName } from '../src/note.js';
+import { isMoneyFile, readMoney } from '../src/money.js';
 import { parseRecord, writeRecord, emptyRecord } from '../src/record.js';
 import { el, showTip, hideTip, fanChart, lineChart, columnChart, tableView } from './charts.js';
 
@@ -66,13 +68,18 @@ async function loadFile(file) {
       tell([`Loaded ${file.name}.`, ...notes].join('\n'), () => { keepRecord(before); tell('Your earlier record is back.'); drawView(); });
       return;
     }
+    if (isMoneyFile(text)) {
+      const { living, text: said } = readMoney(text), now = snapshot();
+      swap({ ...now, inputs: { ...now.inputs, 'money.living': living }, yours: [...now.yours, 'money.living'] }, `Loaded ${file.name}.\n${said}`);
+      return;
+    }
     const loaded = parseFile(text, app.inputs, [...app.yours]);
     swap(loaded, [`Loaded ${file.name}.`, ...loaded.notes].join('\n'));
   } catch (e) { tell(`${file.name} was not loaded. ${e.message}`); }
 }
 
-function download(text, name) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+function download(text, name, type = 'application/json') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   el('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
@@ -81,6 +88,29 @@ function saveFile() {
   const { errors } = checkInputs(app.inputs);
   if (errors.length) { tell('Not saved yet: fix the inputs marked in red first.'); return; }
   download(writeFile(snapshot()), 'future-simulator-inputs.json');
+}
+
+// Plays the plans and the ranking next to whatever tab is open, then offers the note as a download.
+function saveNote() {
+  const button = $('note'), plans = structuredClone(app.plans), say = (share) => { $('busy').textContent = `Preparing the note: ${Math.round(100 * share)}%`; };
+  let job = 0, yours, sets, player, ranking;
+  const end = (text) => { button.disabled = false; tell(text); };
+  const slice = () => {
+    if (!job && checkInputs(app.inputs).errors.length) { end('Not saved yet: fix the inputs marked in red first.'); return; }
+    if (!job && !app.fresh) { setTimeout(slice, 30); return; } // a change is still being played
+    if (!job) { job = app.job; yours = [...app.yours]; sets = planSets(app.shown.inputs, plans); player = planPlayer(sets.sets, app.shown.run.versions, app.shown.seed); ranking = rankPlayer(app.shown); }
+    if (job !== app.job) { end('No note was saved, because an input changed while it was being prepared. Press the button again.'); return; }
+    const until = performance.now() + 14;
+    let ended = false;
+    while (!ended && performance.now() < until) ended = player.step() && ranking.step();
+    say(ranking.share);
+    if (!ended) { setTimeout(slice); return; }
+    const { inputs, seed, run, s } = app.shown, day = localDay(), name = noteName(day);
+    download(makeNote({ day, model: MODEL_VERSION, seed, inputs, yours, run, s, plans: sets.sets, rank: ranking.rows, record: app.record }), name, 'text/markdown;charset=utf-8');
+    $('busy').textContent = `${run.versions.toLocaleString('en')} versions played`;
+    end([`Saved ${name}. It is in your downloads folder. This page cannot reach your notes, so move it there yourself if you want to keep it.`, ...sets.lines].join('\n'));
+  };
+  button.disabled = true; slice();
 }
 
 function keepRecord(record) {
@@ -191,7 +221,7 @@ function drawBasis() {
 
 function schedule(wait = 250) {
   clearTimeout(app.timer);
-  app.job++; app.viewJob++; // whatever is still running is out of date
+  app.fresh = false; app.job++; app.viewJob++; // whatever is still running is out of date
   app.timer = setTimeout(start, wait);
 }
 
@@ -212,7 +242,7 @@ function start() {
     if (done < run.versions) { $('busy').textContent = `Playing ${done.toLocaleString('en')} of ${run.versions.toLocaleString('en')}`; setTimeout(step); return; }
     app.shown = { inputs, seed, sim, run, s: summarise(run, inputs) };
     app.look.run = -1;
-    drawView();
+    drawView(); app.fresh = true;
     $('busy').textContent = `${run.versions.toLocaleString('en')} versions played`;
   };
   step();
@@ -233,18 +263,7 @@ function endingsCard(s) {
     el('p', { class: 'quiet', style: 'margin:10px 0 0' }, `The ± only covers chance in playing ${s.versions.toLocaleString('en')} versions. It does not cover wrong assumptions, which can move these figures far more.`));
 }
 
-function tiles(s, inputs) {
-  const tile = (label, share) => el('div', { class: 'tile' }, el('div', { class: 'label' }, label), el('div', { class: 'value num' }, outOf100(share), el('small', {}, ' out of 100')));
-  const anyTicked = inputs.programmes.some((p) => p.apply);
-  return el('div', { class: 'tiles' },
-    tile(`Goal: ${million(inputs['goals.savings'])} saved by 31 August 2028`, s.goals.savings),
-    tile(`Goal: ${million(inputs['goals.income'])} own income a month in 2027`, s.goals.income),
-    tile(`Goal: final average of ${short(inputs['goals.grade'], 2)}`, s.goals.grade),
-    tile('Savings drop below zero at some point', s.belowZero),
-    inputs['plan.internshipApplications'] > 0 ? tile('Got an internship', s.internship) : null,
-    anyTicked ? tile('Got at least one funded offer', s.anyOffer) : null,
-    anyTicked ? tile('Had an offer, but not the cash to leave', s.shortOfCash) : null);
-}
+const tiles = (s, inputs) => el('div', { class: 'tiles' }, mainResults(s, inputs).map((r) => el('div', { class: 'tile' }, el('div', { class: 'label' }, r.label), el('div', { class: 'value num' }, outOf100(r.share), el('small', {}, ' out of 100')))));
 
 function incomeChart(box, s, goal) {
   const { step, bins } = histogram(s.income2027, 24), digits = step >= 1 ? 0 : step >= 0.1 ? 1 : 2, first = bins[0].from;
@@ -347,6 +366,7 @@ $('reseed').addEventListener('click', () => { app.seed = (app.seed % 1e6) + 1; s
 $('load').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', (e) => { const [file] = e.target.files; e.target.value = ''; if (file) loadFile(file); });
 $('save').addEventListener('click', saveFile);
+$('note').addEventListener('click', saveNote);
 $('reset').addEventListener('click', () => swap({ inputs: exampleInputs(), yours: [], plans: examplePlans() }, 'Back to the examples.'));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
 addEventListener('scroll', hideTip, { passive: true });

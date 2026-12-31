@@ -8,8 +8,10 @@ import { el } from './charts.js';
 
 export const examplePlans = () => [{ name: 'Example: two more students', changes: { 'plan.students': 5 } }, { name: "Example: no master's applications", changes: { apply: 'none' } }];
 export const $ = (id) => document.getElementById(id);
-export const app = { inputs: exampleInputs(), plans: examplePlans(), yours: new Set(), name: 'My inputs', seed: 1, versions: 10000, shown: null, job: 0, timer: 0, look: { state: 0, place: 0.5, run: -1 },
+export const app = { inputs: exampleInputs(), plans: examplePlans(), yours: new Set(), name: 'My inputs', seed: 1, versions: 10000, shown: null, job: 0, timer: 0, fresh: false, look: { state: 0, place: 0.5, run: -1 },
   view: 'results', viewJob: 0, outcome: 'abroad', record: emptyRecord(), forecast: null };
+export const MODEL_VERSION = document.querySelector('meta[name=model-version]').content;
+export const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const million = (x) => `${short(x)} million`;
 export const outOf = (x) => `${outOf100(x)} out of 100`;
 export const card = (title, note, ...rest) => el('section', { class: 'card' }, el('h3', {}, title), note ? el('p', { class: 'quiet' }, note) : null, rest);

@@ -38,15 +38,22 @@ function drawRows(box, goTo) {
     }));
 }
 
+// The ranking of these inputs, worked out in slices, or the one that is already there.
+export function rankPlayer({ inputs, seed }) {
+  if (last && last.seed === seed && last.inputs === inputs) return { share: 1, rows: last.rows, step: () => true };
+  const r = ranker(inputs, { versions: RANK_VERSIONS, seed });
+  return { rows: r.rows, get share() { return r.done / r.total; }, step() { const ended = r.step(200); if (ended) last = { inputs, seed, rows: r.rows }; return ended; } };
+}
+
 export function drawRank(out, { goTo }) {
   const { inputs, seed } = app.shown, box = el('div', { id: 'rank-result' }), status = el('p', { class: 'quiet', role: 'status' });
   const pick = el('select', { id: 'outcome', onchange: (e) => { app.outcome = e.target.value; if (last) drawRows(box, goTo); } }, OUTCOMES.map((o) => el('option', { value: o.key, selected: o.key === app.outcome }, o.label)));
   out.replaceChildren(card('What matters most', "One input moves at a time, with everything else and the luck left alone. Facts about you, such as your average or graduation month, are not ranked: they are neither unknown nor a choice. Inputs that only matter together can be missed.",
     el('div', { class: 'controls', style: 'margin:8px 0 0' }, el('label', {}, 'Ranked for ', pick), status)), box);
   const finished = () => { status.textContent = `Each setting played ${RANK_VERSIONS.toLocaleString('en')} times.`; drawRows(box, goTo); };
-  if (last && last.seed === seed && last.inputs === inputs) { finished(); return; }
+  const player = rankPlayer({ inputs, seed });
+  if (player.share === 1) { finished(); return; }
   if (last) { drawRows(box, goTo); box.classList.add('stale'); }
-  const r = ranker(inputs, { versions: RANK_VERSIONS, seed });
-  work(() => { const ended = r.step(200); status.textContent = `Working: ${Math.round((100 * r.done) / r.total)}%`; return ended; },
-    () => { last = { inputs, seed, rows: r.rows }; box.classList.remove('stale'); finished(); });
+  work(() => { const ended = player.step(); status.textContent = `Working: ${Math.round(100 * player.share)}%`; return ended; },
+    () => { box.classList.remove('stale'); finished(); });
 }

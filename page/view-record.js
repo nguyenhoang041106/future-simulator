@@ -4,14 +4,11 @@ import { monthIndex, monthText, monthLabel, parseNumber } from '../src/inputs.js
 import { outOf100 } from '../src/stats.js';
 import { short, longMonth } from '../src/story.js';
 import { MEASURES, EVENTS, makeForecast, scoreForecast, madeMonth, truthProblem } from '../src/record.js';
+import { dayText } from '../src/note.js';
 import { el, fanChart } from './charts.js';
-import { app, card, numberField, monthField } from './shared.js';
+import { MODEL_VERSION, localDay, app, card, numberField, monthField } from './shared.js';
 
-const MODEL_VERSION = document.querySelector('meta[name=model-version]').content;
 const TITLES = { savings: 'Savings', income: 'Own income', average: 'Grade average' };
-const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const dayText = (made) => `${+made.slice(8)} ${longDate(made)}`;
-const longDate = (made) => new Date(`${made}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const button = (text, onclick, more = {}) => el('button', { type: 'button', onclick, ...more }, text);
 
 function keepCard(record, change) {

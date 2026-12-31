@@ -5,7 +5,7 @@ import { compile, emptyRun, fillRun } from '../src/model.js';
 import { summarise } from '../src/summary.js';
 import { outOf100 } from '../src/stats.js';
 import { short } from '../src/story.js';
-import { OUTCOMES, valuesOf, meanOf, difference, withChanges } from '../src/compare.js';
+import { OUTCOMES, valuesOf, meanOf, difference, tellDifference, withChanges } from '../src/compare.js';
 import { el, linesChart } from './charts.js';
 import { app, card, valueFields, work } from './shared.js';
 
@@ -48,15 +48,10 @@ function planEditor(plan, k, results, plansChanged) {
   return box;
 }
 
-const plus = (x, digits) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${short(Math.abs(x), digits)}`;
-
 function cell(outcome, base, values) {
-  const share = outcome.kind === 'share', digits = share ? 1 : outcome.digits, scale = share ? 100 : 1, mean = meanOf(values);
-  const shown = el('b', {}, share ? outOf100(mean) : short(mean, digits));
+  const mean = meanOf(values), shown = el('b', {}, outcome.kind === 'share' ? outOf100(mean) : short(mean, outcome.digits));
   if (!base) return el('td', { class: 'n' }, shown);
-  const d = difference(base, values), least = 0.5 * 10 ** -digits;
-  const text = d.more + d.fewer === 0 ? 'the same' : !d.clear ? 'no clear difference' : Math.abs(d.mean * scale) < least ? `less than ${short(least * 2, digits)} apart` : `${plus(d.mean * scale, digits)} ± ${short(Math.max(d.margin * scale, least * 2), digits)}`;
-  const versions = d.more + d.fewer === 0 ? null : share ? `new in ${outOf100(d.more)}, gone in ${outOf100(d.fewer)}` : `higher in ${outOf100(d.more)}, lower in ${outOf100(d.fewer)}`;
+  const { text, versions } = tellDifference(outcome, difference(base, values));
   return el('td', { class: 'n' }, shown, el('div', {}, text), versions ? el('div', { class: 'quiet' }, versions) : null);
 }
 
@@ -71,27 +66,41 @@ function drawPlans(box, sets) {
   linesChart(chart, { series, format: (x) => short(x), label: 'Middle savings by month for each plan' });
 }
 
+// Every plan that is valid, as a complete input set, and what has to be said about the others.
+export function planSets(inputs, plans) {
+  const lines = [], sets = [], known = new Set(checkInputs(inputs).warnings);
+  plans.forEach((p, k) => {
+    const bad = Object.entries(p.changes).find(([id, v]) => checkValue(changeable(id), v)), name = p.name.trim() || `Plan ${k + 1}`;
+    if (bad) { lines.push(`${name} is not shown. ${changeable(bad[0]).label}: ${checkValue(changeable(bad[0]), bad[1])}`); return; }
+    const changed = withChanges(inputs, p.changes);
+    lines.push(...checkInputs(changed).warnings.filter((w) => !known.has(w)).map((w) => `${name}: ${w}`));
+    sets.push({ name, changes: structuredClone(p.changes), color: PLAN_COLORS[k + 1], inputs: changed });
+  });
+  return { sets, lines };
+}
+
+// Plays them in slices: each call plays 200 versions, until it returns true.
+export function planPlayer(sets, versions, seed) {
+  let at = 0, sim = null, done = 0;
+  return { get now() { return sets[at]; }, step() {
+    if (at >= sets.length) return true;
+    const s = sets[at];
+    if (!sim) { sim = compile(s.inputs, seed); s.run = emptyRun(versions); done = 0; }
+    const to = Math.min(done + 200, versions); fillRun(s.run, sim, done, to); done = to;
+    if (done === versions) { sim = null; at++; }
+    return at >= sets.length;
+  } };
+}
+
 export function drawCompare(out, { plansChanged, keepPlans }) {
   const { inputs, seed, run } = app.shown, results = el('div', { id: 'plans-result' }), problems = el('div', { class: 'problems', role: 'alert', hidden: true }), status = el('p', { class: 'quiet', id: 'plans-status', role: 'status' });
   const play = () => {
-    const lines = [], sets = [{ name: 'Your inputs', color: PLAN_COLORS[0], inputs, run }];
-    app.plans.forEach((p, k) => {
-      const bad = Object.entries(p.changes).find(([id, v]) => checkValue(changeable(id), v)), name = p.name.trim() || `Plan ${k + 1}`;
-      if (bad) { lines.push(`${name} is not shown. ${changeable(bad[0]).label}: ${checkValue(changeable(bad[0]), bad[1])}`); return; }
-      const changed = withChanges(inputs, p.changes), known = new Set(checkInputs(inputs).warnings);
-      lines.push(...checkInputs(changed).warnings.filter((w) => !known.has(w)).map((w) => `${name}: ${w}`));
-      sets.push({ name, color: PLAN_COLORS[k + 1], inputs: changed });
-    });
+    const { sets: others, lines } = planSets(inputs, app.plans), sets = [{ name: 'Your inputs', color: PLAN_COLORS[0], inputs, run }, ...others], player = planPlayer(others, run.versions, seed);
     problems.replaceChildren(...lines.map((l) => el('p', {}, l))); problems.hidden = !lines.length;
     results.classList.add('stale');
-    let at = 1, sim = null, done = 0;
     work(() => {
-      if (at >= sets.length) return true;
-      const s = sets[at];
-      if (!sim) { sim = compile(s.inputs, seed); s.run = emptyRun(run.versions); done = 0; status.textContent = `Playing ${s.name}`; }
-      const to = Math.min(done + 200, run.versions); fillRun(s.run, sim, done, to); done = to;
-      if (done === run.versions) { sim = null; at++; }
-      return false;
+      if (player.now) status.textContent = `Playing ${player.now.name}`;
+      return player.step();
     }, () => { drawPlans(results, sets); results.classList.remove('stale'); status.textContent = sets.length > 1 ? 'All plans played with the same luck.' : 'Add a plan to compare.'; });
   };
   const changed = { play, keep: keepPlans, now: () => { clearTimeout(timer); keepPlans(); play(); } };
