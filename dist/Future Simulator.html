@@ -1,0 +1,2349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="model-version" content="1.0.0">
+<title>Future Simulator</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --plane: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2; --edge: #dedede; --wash: #f1f1f1;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --link: #1b62b5; --warn: #9a5b00; --bad: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747; --edge: #333333; --wash: #242424;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --link: #7fb6f5; --warn: #e6b35c; --bad: #ff9b91;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+h1 { font-size: 24px; margin: 0; } h2 { font-size: 19px; margin: 0 0 4px; } h3 { font-size: 16px; margin: 0 0 2px; }
+p { margin: 0 0 10px; } a { color: var(--link); }
+button, select, input { font: inherit; color: inherit; }
+button { background: var(--surface); border: 1px solid var(--axis); border-radius: 7px; padding: 5px 12px; cursor: pointer; }
+button:hover { background: var(--wash); }
+button.link { border: 0; background: none; padding: 0; color: var(--link); text-decoration: underline; font-size: 13px; }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+.quiet { color: var(--ink2); font-size: 13px; }
+.top { display: flex; gap: 24px; justify-content: space-between; align-items: flex-start; padding: 20px 24px 12px; flex-wrap: wrap; }
+.lead { margin: 4px 0 0; max-width: 70ch; color: var(--ink2); }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.message { margin: 0 24px 12px; padding: 8px 12px; background: var(--wash); border-radius: 8px; white-space: pre-line; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 24px; padding: 0 24px; align-items: start; }
+#inputs { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 4px 6px 24px 2px; }
+#how { padding: 24px; }
+@media (max-width: 1080px) { main { grid-template-columns: minmax(0, 1fr); } #inputs { position: static; max-height: none; } }
+@media (max-width: 600px) { .top, main, #how { padding-left: 14px; padding-right: 14px; } .message { margin-left: 14px; margin-right: 14px; } }
+
+.basis, .problems, .card { background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+.basis ol { margin: 6px 0 0; padding-left: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.basis .done { text-decoration: line-through; color: var(--ink2); }
+.problems { border-left: 4px solid var(--warn); } .problems p:last-child { margin: 0; }
+.controls { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+select { max-width: 100%; background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 6px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+.pair .card { margin: 0; } .pair { margin-bottom: 16px; }
+.card { min-width: 0; }
+@media (max-width: 600px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+
+.stack { display: flex; gap: 2px; height: 28px; margin: 12px 0; }
+.stack > div { border-radius: 4px; min-width: 2px; }
+.stack > div:hover { filter: brightness(1.08); }
+.endings { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.endings li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.key { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.key.line { height: 3px; border-radius: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; padding: 12px 14px; }
+.tile .label { font-size: 13px; color: var(--ink2); } .tile .value { font-size: 26px; font-weight: 600; line-height: 1.25; } .tile .value small { font-size: 14px; font-weight: 400; color: var(--ink2); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink2); margin: 6px 0; } .legend span { display: inline-flex; gap: 6px; align-items: center; }
+svg { display: block; width: 100%; overflow: visible; } svg text { font: 12px system-ui, "Segoe UI", sans-serif; fill: var(--ink2); }
+svg .goal { fill: var(--ink); }
+details.table { margin-top: 8px; font-size: 13px; } summary { cursor: pointer; }
+.scroll { overflow-x: auto; } table { border-collapse: collapse; font-size: 13px; } th, td { text-align: left; padding: 3px 12px 3px 0; border-bottom: 1px solid var(--grid); vertical-align: top; } td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tip { position: fixed; z-index: 10; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 8px; padding: 7px 10px; font-size: 13px; pointer-events: none; box-shadow: 0 3px 12px rgb(0 0 0 / .18); max-width: 270px; }
+.tip b { font-variant-numeric: tabular-nums; } .tip div { display: flex; gap: 7px; align-items: center; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.after { margin-top: 10px; } .grow { flex: 1 1 200px; } .controls label { min-width: 0; max-width: 100%; } h4 { font-size: 15px; margin: 18px 0 2px; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--axis); margin-bottom: 16px; }
+.tabs button { border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; background: none; color: var(--ink2); padding: 7px 14px; }
+.tabs button[aria-selected=true] { background: var(--surface); border-color: var(--axis); color: var(--ink); font-weight: 600; margin-bottom: -1px; }
+.stale { opacity: .5; }
+.key.dot { border-radius: 50%; width: 10px; height: 10px; background: var(--ink); }
+.planlist { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; align-items: start; } .planlist .item { margin: 0; }
+.plan .head .grow { display: flex; gap: 8px; align-items: center; } .plan input.wide, #forecast-name { flex: 1; width: 100%; min-width: 0; background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 7px; font-weight: 500; }
+.change { border-top: 1px solid var(--grid); margin-top: 8px; padding-top: 6px; } .plan .add select { width: 100%; margin-top: 10px; }
+table.plans th, table.plans td { padding: 8px 16px 8px 0; } table.plans tbody th { font-weight: 500; min-width: 150px; } table.plans thead th { white-space: normal; vertical-align: bottom; } table.plans td b { font-size: 18px; }
+.rank { list-style: none; margin: 8px 0 0; padding: 0; } .rank li { display: grid; grid-template-columns: minmax(0, 250px) minmax(80px, 1fr) 110px; gap: 16px; align-items: center; padding: 6px 0; border-top: 1px solid var(--grid); }
+.rank .link { text-align: left; } .rank .ends { text-align: right; }
+.swing { position: relative; height: 22px; margin: 0 6px; } .swing i { position: absolute; } .swing .now { top: 0; bottom: 0; width: 1px; background: var(--axis); } .swing .bar { top: 10px; height: 2px; background: var(--ink2); }
+.swing .end { top: 5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; border: 2px solid var(--surface); }
+@media (max-width: 600px) { table.plans td, table.plans th { padding-right: 10px; } table.plans tbody th { min-width: 96px; } table.plans td > div { white-space: normal; } }
+@media (max-width: 600px) { .rank li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; } .swing { grid-row: 2; grid-column: 1 / -1; } }
+.question { border-top: 1px solid var(--grid); padding-top: 6px; align-items: center; } .acts { white-space: nowrap; }
+
+.group { background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; margin-bottom: 10px; }
+.group > summary { padding: 10px 14px; font-weight: 600; } .group > summary span { font-weight: 400; }
+.group > .body { padding: 0 14px 10px; }
+.row { padding: 10px 0; border-top: 1px solid var(--grid); }
+.row.flash { background: var(--wash); box-shadow: 0 0 0 6px var(--wash); }
+.head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.head label, .head .name { font-weight: 500; }
+.badge { font-size: 12px; border: 1px solid var(--axis); border-radius: 20px; padding: 0 8px; white-space: nowrap; color: var(--ink2); }
+.badge.yours { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.fields { display: flex; gap: 8px; align-items: end; margin-top: 4px; flex-wrap: wrap; }
+.fields label { font-size: 12px; color: var(--ink2); display: grid; }
+.fields input[type=text] { width: 74px; background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 4px 7px; }
+.fields input.wide { width: 100%; } .fields .unit { font-size: 13px; color: var(--ink2); padding-bottom: 5px; }
+input[aria-invalid=true] { border-color: var(--bad) !important; outline-color: var(--bad); }
+.error { color: var(--bad); font-size: 13px; margin: 4px 0 0; }
+.help { font-size: 13px; color: var(--ink2); margin: 4px 0 0; }
+.item { border: 1px solid var(--grid); border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+.item.off .fields { display: none; }
+.item .tick { display: flex; gap: 8px; align-items: baseline; font-weight: 500; }
+.months { list-style: none; margin: 10px 0 0; padding: 0; } .months > li { display: grid; grid-template-columns: 84px minmax(0, 1fr) 150px; gap: 12px; padding: 6px 0; border-top: 1px solid var(--grid); }
+.months ul { margin: 0; padding-left: 16px; } .months .n { text-align: right; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .months > li { grid-template-columns: 70px minmax(0, 1fr); } .months .n { grid-column: 2; text-align: left; } }
+.track { width: 120px; height: 4px; background: var(--grid); border-radius: 2px; position: relative; margin-top: 8px; } .track i { position: absolute; top: -4px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--s1); border: 2px solid var(--surface); }
+.doc { max-width: 78ch; margin-top: 12px; } .doc h3 { margin-top: 22px; } .doc h4 { margin: 16px 0 4px; } pre { background: var(--wash); padding: 10px 12px; border-radius: 8px; overflow-x: auto; } code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
+#how summary h2 { display: inline; }
+@media print { .tools, .controls, #inputs, .tip { display: none; } main { display: block; } }
+@media (forced-colors: active) { .stack > div, .key, .swing i { forced-color-adjust: none; } }
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Future Simulator</h1>
+    <p class="lead">Plays out 2027 and 2028 thousands of times from ranges you set, and shows how the results spread. It works out what your numbers imply. It does not predict.</p>
+  </div>
+  <div class="tools">
+    <button id="load" type="button">Load inputs</button>
+    <button id="save" type="button">Save inputs</button>
+    <button id="reset" type="button">Back to the examples</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </div>
+</header>
+<p id="message" class="message" role="status" hidden></p>
+<main>
+  <section id="results" aria-label="Results">
+    <div id="basis" class="basis"></div>
+    <div id="problems" class="problems" role="alert" hidden></div>
+    <div class="controls">
+      <label>Versions <select id="versions"><option value="2000">2,000</option><option value="10000" selected>10,000</option><option value="50000">50,000</option></select></label>
+      <button id="reseed" type="button" title="Play everything again with other random numbers. If a figure moves, it was never that exact.">Play again with new luck</button>
+      <button id="note" type="button" title="A dated text note with the results, your plans, the ranking and every input">Save as a note</button>
+      <span id="busy" class="quiet" role="status"></span>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tab-results" data-view="results" aria-controls="output" aria-selected="true">Results</button>
+      <button type="button" role="tab" id="tab-compare" data-view="compare" aria-controls="output" aria-selected="false" tabindex="-1">Compare plans</button>
+      <button type="button" role="tab" id="tab-rank" data-view="rank" aria-controls="output" aria-selected="false" tabindex="-1">What matters most</button>
+      <button type="button" role="tab" id="tab-record" data-view="record" aria-controls="output" aria-selected="false" tabindex="-1">Forecast and outcome</button>
+    </div>
+    <div id="output" role="tabpanel" aria-labelledby="tab-results"></div>
+  </section>
+  <section id="inputs" aria-label="Inputs">
+    <h2>Inputs</h2>
+    <p class="quiet">Every number the simulator uses is here. A range is the lowest, the most likely and the highest you can believe. Changes are kept in this browser only.</p>
+    <div id="form"></div>
+  </section>
+</main>
+<section id="how">
+  <details>
+    <summary><h2>How the model works, and what it leaves out</h2></summary>
+    <div class="doc">
+<p>This is the full specification. The page's engine (<code>src/model.js</code>) and the separate
+Python version (<code>tools/crosscheck.py</code>) are both written from this document, and their
+results are compared.</p>
+<h3>What it does and does not do</h3>
+<p>It plays out January 2027 to December 2028 month by month, many thousands of times.
+Each play-through is called a <strong>version</strong>. In every version each uncertain number is
+drawn from the range you gave it, and monthly luck is drawn separately.</p>
+<p>It does not predict. It works out what your own ranges imply when they are combined.
+If a range is wrong, the result is wrong too.</p>
+<h3>Words used</h3>
+<ul><li><strong>Choice</strong>: something you decide. One number, the same in every version.</li><li><strong>Assumption</strong>: something you do not know. A range: lowest, most likely, highest. One value is drawn per version and stays for the whole version, unless the text below says "each month" or "each term".</li><li><strong>Fact</strong>: a number about you that is known today, such as the current average.</li><li><code>W</code> = 52/12 weeks in a month. Months are numbered 0 (January 2027) to 23 (December 2028).</li><li>Money is in million VND. Hourly rates are in thousand VND. Chances and shares are typed as percentages (5 means 5%) and used as fractions (0.05) in the formulas below.</li></ul>
+<h3>Drawing numbers</h3>
+<ul><li>A range (a, b, c) is drawn from the triangular distribution with lowest a, most likely b and highest c. If a = c the value is always a.</li><li>"Chance p" means a fresh random number below p.</li><li>Luck with a spread s is normal with mean 0 and standard deviation s.</li><li>Every random number is a fixed function of (seed, version, name of the thing, step). Changing one input therefore does not reshuffle the luck of anything else.</li></ul>
+<h3>Each month, in this order</h3>
+<p>Let G be the actual graduation month: the planned month, or, with the chance
+<code>grades.slipChance</code>, the planned month plus <code>grades.slipMonths</code> rounded to a whole
+number. The version counts as graduated from month G + 1. G may fall after month 23.</p>
+<p>A term counts only if it ends no later than month 23 and the <em>planned</em> graduation
+month. A month is a <strong>term month</strong> if a counted term covers it. Every other month is
+a <strong>free month</strong>.</p>
+<h4>1. Abroad</h4>
+<p>If the version has left for a master's, savings stay as they are, own income is 0 and
+nothing else happens. Scholarship and living cost abroad are assumed to cancel out.</p>
+<h4>2. Tutoring places</h4>
+<p>There are <code>plan.students</code> places, all filled in month 0. From month 1 on, each filled
+place empties with chance <code>tutoring.leaveChance</code>; each empty place fills with chance
+<code>tutoring.refillChance</code>. The two never happen to one place in the same month.</p>
+<h4>3. Hours in the week</h4>
+<p>Capacity = <code>time.freeHours</code>, plus <code>time.breakExtra</code> in a free month. With chance
+<code>time.badMonthChance</code> the month is bad and capacity is multiplied by
+(1 − <code>time.badMonthLoss</code>).</p>
+<p>A job takes <code>job.hours</code> first. Otherwise an internship takes <code>internship.hours</code>
+first. What remains, never less than 0, is R.</p>
+<p>Wanted hours per week:</p>
+<div class="scroll"><table><thead><tr><th>Item</th><th>Wanted</th></tr></thead><tbody><tr><td>Study</td><td><code>plan.studyHours</code> in a term month, otherwise 0</td></tr><tr><td>Lessons</td><td>filled places × (<code>plan.lessonHours</code> + <code>plan.prepHours</code>)</td></tr><tr><td>Other paid work</td><td><code>plan.sideHours</code> from <code>plan.sideStart</code></td></tr><tr><td>Job skills</td><td><code>plan.skillHours</code></td></tr><tr><td>Master's applications</td><td><code>plan.mastersHours</code> from <code>plan.mastersStart</code> until the last deadline among the ticked programmes, that month included</td></tr><tr><td>Internship applications</td><td><code>plan.internshipApplications</code> × <code>internship.hoursEach</code> ÷ W, in <code>plan.internshipSearch</code> only</td></tr><tr><td>Job applications</td><td><code>plan.jobApplications</code> × <code>job.hoursEach</code> ÷ W, while searching for a job</td></tr></tbody></table></div>
+<p>If the total fits in R, everything gets its full hours. If not, the month is
+<strong>over-full</strong>, and <code>plan.priority</code> decides:</p>
+<ul><li><code>lessons</code>: lessons first, then all other items cut by the same factor.</li><li><code>study</code>: study first, then all other items cut by the same factor.</li><li><code>equal</code>: all items cut by the same factor.</li></ul>
+<p>The <strong>given share</strong> of an item is given ÷ wanted hours (1 if nothing was wanted).</p>
+<h4>4. Grades</h4>
+<p>At the end of a counted term, h is the average study hours given per week over the
+term's months. The term grade is</p>
+<pre><code>start average + gain × log2(h ÷ usual hours) + luck</code></pre>
+<p>with the log2 part held between −2 and 2 (−2 if h is 0), luck drawn each term with
+spread <code>grades.luck</code>, and the result held between 0 and 10. The running average is
+weighted by credits, starting from <code>grades.startAverage</code> with <code>grades.startCredits</code>.</p>
+<h4>5. Internship</h4>
+<p>In the search month, n = applications × given share. The chance of getting one is
+1 − (1 − p)^n with p = <code>internship.chanceEach</code>. It then runs for
+<code>plan.internshipMonths</code> months from <code>plan.internshipStart</code>, which must be after the
+search month. It stops if a graduate job starts. It counts as done for job
+applications once its first month has begun.</p>
+<h4>6. Job skills</h4>
+<p>Skill hours add up: given skill hours × W each month.</p>
+<h4>7. Applying for master's programmes</h4>
+<p>Master's hours add up the same way. Each application costs <code>masters.hoursEach</code>
+hours. Ticked programmes are taken in order of deadline (table order for the same
+month). In its deadline month a programme is applied for if</p>
+<ul><li>the hours added up so far, this month included, cover it after paying for earlier applications,</li><li>the running average is at least the programme's minimum, if it has one, and</li><li>the planned graduation month is no later than the programme's cut-off, if it has one.</li></ul>
+<p>Otherwise it is skipped. The running average used is the one at the end of that month.</p>
+<p>The chance of a <strong>funded offer</strong> (a place plus a scholarship that covers living) is</p>
+<pre><code>programme's chance × (1 + bonus × (running average − reference average))</code></pre>
+<p>held between 0 and 0.95. The programme's chance is a range of its own.</p>
+<p>Decisions are related, because the same application goes everywhere. Each version has
+one shared normal number F, and each programme one of its own, e. With r =
+<code>masters.alike</code>, an offer arrives if √r·F + √(1−r)·e is below the normal quantile of
+the chance. Each programme's own chance is right for any r; r only decides how much
+offers come together.</p>
+<p>Offers are known in <code>masters.decisionMonth</code>.</p>
+<h4>8. Leaving</h4>
+<p>In <code>masters.startMonth</code>, before that month's money, the version leaves if all hold:</p>
+<ol><li>it has an offer from a programme whose cut-off, if any, is not before the actual graduation month, and it has actually graduated before this month,</li><li>visa and papers do not fail (chance <code>masters.papersFail</code>, drawn once),</li><li>savings at the end of the previous month cover <code>masters.upFront</code>, which is then paid,</li><li>with <code>plan.preference</code> = <code>job</code>: it has no graduate job offer.</li></ol>
+<p>With several usable offers the first in table order is taken. Leaving ends any job.</p>
+<h4>9. Job search</h4>
+<p>A version searches in month t if t ≥ <code>plan.jobSearchStart</code>, it has no job offer, and
+it is not waiting to leave. With preference <code>masters</code> it is waiting to leave from the
+decision month until the start month, if it then holds an offer that passes test 1
+with the <em>planned</em> graduation month.</p>
+<p>The chance per application is</p>
+<pre><code>base × (1 + skill gain × min(skill hours, 300) ÷ 100) × (internship boost if one was done)</code></pre>
+<p>held at 0.9 or below, using skill hours up to the end of the month. The chance of an
+offer this month is 1 − (1 − p)^n, n = applications × given share. Work starts after
+<code>job.monthsToStart</code> (rounded) further months, at least one, and not before
+G + 1. From then on the job is held to the end or until leaving.</p>
+<h4>10. Money</h4>
+<pre><code>+ family support
++ lessons: filled places × lesson hours × W × share held × price ÷ 1000 × given share
++ other paid work: given hours × W × share that finds paid work × rate ÷ 1000 × ramp
++ internship pay, in its months
++ job pay × share kept after insurance and tax
+− living cost
+− tuition, in the first month of each counted term
+− a surprise cost, with chance `money.surpriseChance`, size drawn each time</code></pre>
+<p>Ramp is (months since the start + 1) ÷ <code>side.rampMonths</code>, at most 1.
+<strong>Own income</strong> is lessons + other paid work + internship + job. Savings may go below
+zero, which means borrowing or asking for help.</p>
+<h3>Where a version ends up</h3>
+<p>Exactly one of these, in December 2028, checked in this order:</p>
+<ol><li><strong>On a funded master's</strong></li><li><strong>Graduate job</strong> (started, or an offer signed)</li><li><strong>Graduated, still looking</strong></li><li><strong>Still studying</strong></li></ol>
+<h3>What is left out</h3>
+<ul><li>Living cost and scholarship abroad, exchange rates, inflation and interest.</li><li>Illness beyond a "bad month", family events, military service, moving house.</li><li>Language tests: the model assumes any test a programme needs is done in time.</li><li>Whether a programme accepts your degree. Untick any that do not.</li><li>Quality of study hours, course difficulty, and changing your plan halfway: a real person adapts, a version does not.</li><li>The ranges are independent of each other, except the decisions in section 7. In life, a bad year for jobs is also a bad year for internships, so real spreads are likely wider than the ones shown.</li></ul>
+<h3>Comparing plans</h3>
+<p>A plan to compare is your inputs with some of them changed. All plans are played with
+the same seed, so version 1,234 has the same illnesses, the same students leaving and
+the same luck at every university in each plan. Only what the change causes differs.</p>
+<p>For each result the page takes the difference in every version, and shows the mean of
+those differences. The margin after it is 2.576 standard errors (99%) of that mean. A
+difference smaller than its margin is shown as <em>no clear difference</em>.</p>
+<h3>Ranking what matters</h3>
+<p>One input at a time is moved, everything else stays as you set it, and the luck stays
+the same. The ranking orders inputs by how far the result travels between the two ends
+and your own value.</p>
+<ul><li><strong>What you do not know</strong>: each range is set to its lowest value in every version, then to its highest. For the programmes, all chances move together.</li><li><strong>What you decide</strong>: each choice is moved down and up by a fixed step, shown in the table. A choice from a list is compared with each other option. The programmes are compared between applying to none and to all on the list.</li></ul>
+<p>Facts about you, goals and the months of the master's calendar are not in it. Inputs
+that only matter together are missed by moving one at a time. An input with a wide
+range ranks high partly because the range is wide: that says where finding out more
+would help.</p>
+<h3>Keeping a forecast and scoring it</h3>
+<p>A kept forecast stores the day it was made, its inputs, 19 points of the spread (5%,
+10%, … 95%) of savings, own income and grade average for each month, and the share of
+versions for four yes-or-no questions. It is never recalculated.</p>
+<p>Only months after the month in which the forecast was made count, and a yes-or-no
+answer counts only if it became known after that month.</p>
+<ul><li><strong>Inside the band</strong>: a good forecast has the true value inside its 8-in-10 band about 8 times in 10. Always inside means the ranges were too wide.</li><li><strong>Miss</strong>: the average over the 19 points of 2 × (level − 1 if the truth is below the point, otherwise level) × (truth − point). It is close to the usual CRPS: for a forecast that names a single number it equals the plain distance to the truth. Lower is better, and hedging or false confidence both cost.</li><li><strong>Yes or no</strong>: (share − 1)² if it happened, share² if not (the Brier score). Saying 50 out of 100 to everything scores 0.25.</li></ul>
+<p>The months of one life hang together: one lucky job makes many months look good. Two
+years of one person can show that a forecast was badly off, never that it was right.</p>
+    </div>
+  </details>
+  <p class="quiet">Version 1.0.0. Works offline: the page is not allowed to load or send anything.</p>
+</section>
+<div id="tip" class="tip" hidden></div>
+<script>
+'use strict';
+// src/registry.js
+// Every input: what it is, its unit, its limits, its example value and how well founded that value is.
+// role:   'choice' (you decide), 'fact' (about you today), 'assumption' (unknown, a range), 'goal'
+// nudge:  how far the ranking moves a choice down and up
+// status: 'example' (made-up student), 'guess' (nobody measured it), 'sourced' (a published figure, see source)
+
+const r = (low, likely, high) => ({ low, likely, high });
+
+const FIRST_YEAR = 2027;
+const MONTHS = 24;
+
+const SECTIONS = [
+  { id: 'you', title: 'You today', intro: 'Facts about the student. The examples belong to nobody.' },
+  { id: 'plan', title: 'Your plan', intro: 'What you decide. The same in every version.' },
+  { id: 'time', title: 'Time', intro: 'How many hours a week are really there.' },
+  { id: 'grades', title: 'Grades', intro: 'What study hours do to grades, and how long the degree takes.' },
+  { id: 'tutoring', title: 'Tutoring and other paid work', intro: 'Prices, missed lessons, students leaving.' },
+  { id: 'money', title: 'Money', intro: 'Family support, living cost, surprises.' },
+  { id: 'jobs', title: 'Internship and first job', intro: 'Odds per application are guesses unless a source is shown.' },
+  { id: 'masters', title: "Master's applications", intro: 'Every chance here is a guess. No programme on the list publishes one.' },
+  { id: 'goals', title: 'Goals', intro: 'Lines to measure the results against.' },
+];
+
+const INPUTS = [
+  // --- You today -----------------------------------------------------------------
+  { id: 'grades.startAverage', section: 'you', role: 'fact', kind: 'number', label: 'Grade average so far', unit: 'out of 10', min: 0, max: 10, value: 7.2, status: 'example', help: 'The credit-weighted average once the January 2027 exams are marked.', first: 1 },
+  { id: 'grades.startCredits', section: 'you', role: 'fact', kind: 'number', label: 'Credits behind that average', unit: 'credits', min: 0, max: 300, value: 90, status: 'example', help: 'More credits behind you means the average moves more slowly.' },
+  { id: 'grades.usualHours', section: 'you', role: 'fact', kind: 'number', label: 'Study hours that earned it', unit: 'h a week', min: 1, max: 80, value: 15, status: 'example', help: 'Hours a week outside class, on average, in the terms so far. New study hours are compared with this.' },
+  { id: 'grades.graduation', section: 'you', role: 'fact', kind: 'month', label: 'Planned graduation month', min: 0, max: 60, value: '2028-06', status: 'example', help: "Decides which master's programmes are possible and when a job can start.", first: 2 },
+  { id: 'terms', section: 'you', role: 'fact', kind: 'terms', label: 'Terms left', status: 'example', help: 'First month, last month and credits of each term still to come. Months outside a term count as free months.', value: [
+    { name: 'Spring 2027', start: '2027-02', end: '2027-06', credits: 20 },
+    { name: 'Autumn 2027', start: '2027-09', end: '2028-01', credits: 20 },
+    { name: 'Spring 2028 and thesis', start: '2028-02', end: '2028-06', credits: 20 },
+  ] },
+  { id: 'money.start', section: 'you', role: 'fact', kind: 'number', label: 'Savings on 1 January 2027', unit: 'million VND', min: -1000, max: 10000, value: 10, status: 'example', help: 'Money you could spend. Use a minus sign for debt.', first: 7 },
+
+  // --- Your plan -----------------------------------------------------------------
+  { id: 'plan.studyHours', section: 'plan', role: 'choice', kind: 'number', label: 'Study outside class, in term', unit: 'h a week', min: 0, max: 80, value: 18, status: 'example', help: 'Homework, projects and revision in term months.', nudge: 5 },
+  { id: 'plan.students', section: 'plan', role: 'choice', kind: 'whole', label: 'Tutoring students', unit: 'places', min: 0, max: 20, value: 3, status: 'example', help: 'Places you try to keep filled. All are filled at the start.', first: 3, nudge: 1 },
+  { id: 'plan.lessonHours', section: 'plan', role: 'choice', kind: 'number', label: 'Paid lesson time per student', unit: 'h a week', min: 0, max: 20, value: 3, status: 'example', help: 'Hours you are paid for.', nudge: 1 },
+  { id: 'plan.prepHours', section: 'plan', role: 'choice', kind: 'number', label: 'Preparation and travel per student', unit: 'h a week', min: 0, max: 20, value: 1.5, status: 'example', help: 'Unpaid hours each student costs you.', nudge: 0.5 },
+  { id: 'plan.sideHours', section: 'plan', role: 'choice', kind: 'number', label: 'Other paid work', unit: 'h a week', min: 0, max: 60, value: 3, status: 'example', help: 'Freelance work or a small service, including the time spent finding clients. 0 for none.', nudge: 3 },
+  { id: 'plan.sideStart', section: 'plan', role: 'choice', kind: 'month', label: 'Other paid work starts', min: 0, max: 60, value: '2027-03', status: 'example', help: '', nudge: 3 },
+  { id: 'plan.skillHours', section: 'plan', role: 'choice', kind: 'number', label: 'Job skills and portfolio', unit: 'h a week', min: 0, max: 60, value: 4, status: 'example', help: 'Practice that makes job applications stronger.', nudge: 3 },
+  { id: 'plan.internshipApplications', section: 'plan', role: 'choice', kind: 'whole', label: 'Internship applications', unit: 'in total', min: 0, max: 500, value: 15, status: 'example', help: 'All sent in one month. 0 for no internship.', nudge: 10 },
+  { id: 'plan.internshipSearch', section: 'plan', role: 'choice', kind: 'month', label: 'Month you send internship applications', min: 0, max: 60, value: '2027-04', status: 'example', help: '', nudge: 1 },
+  { id: 'plan.internshipStart', section: 'plan', role: 'choice', kind: 'month', label: 'Internship starts', min: 0, max: 60, value: '2027-07', status: 'example', help: 'Must be later than the month you apply.', nudge: 1 },
+  { id: 'plan.internshipMonths', section: 'plan', role: 'choice', kind: 'whole', label: 'Internship length', unit: 'months', min: 1, max: 12, value: 2, status: 'example', help: '', nudge: 1 },
+  { id: 'plan.jobSearchStart', section: 'plan', role: 'choice', kind: 'month', label: 'Job search starts', min: 0, max: 60, value: '2028-04', status: 'example', help: 'For a graduate job. It can begin before you graduate.', nudge: 2 },
+  { id: 'plan.jobApplications', section: 'plan', role: 'choice', kind: 'number', label: 'Job applications', unit: 'a month', min: 0, max: 300, value: 10, status: 'example', help: 'While searching.', nudge: 5 },
+  { id: 'plan.mastersHours', section: 'plan', role: 'choice', kind: 'number', label: "Work on master's applications", unit: 'h a week', min: 0, max: 60, value: 5, status: 'example', help: 'Essays, references, forms and tests. Hours limit how many applications get finished.', nudge: 3 },
+  { id: 'plan.mastersStart', section: 'plan', role: 'choice', kind: 'month', label: "Work on master's applications starts", min: 0, max: 60, value: '2027-08', status: 'example', help: '', nudge: 2 },
+  { id: 'plan.priority', section: 'plan', role: 'choice', kind: 'pick', label: 'When the week is too full', value: 'lessons', status: 'example', help: 'What keeps its hours when not everything fits.', options: [
+    ['lessons', 'Lessons first, cut the rest'], ['study', 'Study first, cut the rest'], ['equal', 'Cut everything equally']] },
+  { id: 'plan.preference', section: 'plan', role: 'choice', kind: 'pick', label: "Funded master's or job, if both come", value: 'masters', status: 'example', help: '', options: [
+    ['masters', "Take the funded master's"], ['job', 'Take the job']] },
+
+  // --- Time ----------------------------------------------------------------------
+  { id: 'time.freeHours', section: 'time', role: 'assumption', kind: 'range', label: 'Hours left in a term week', unit: 'h a week', min: 0, max: 112, value: r(32, 42, 50), status: 'guess', help: 'After classes, sleep, meals, travel, chores and rest. Study, tutoring and everything else must fit in here.', first: 10 },
+  { id: 'time.breakExtra', section: 'time', role: 'assumption', kind: 'range', label: 'Extra hours outside term', unit: 'h a week', min: 0, max: 80, value: r(10, 20, 30), status: 'guess', help: 'Added in holidays and after graduation, when there are no classes.' },
+  { id: 'time.badMonthChance', section: 'time', role: 'assumption', kind: 'range', percent: true, label: 'Chance a month goes badly', unit: '% each month', min: 0, max: 100, value: r(5, 10, 20), status: 'guess', help: 'Illness, a family matter, low energy.' },
+  { id: 'time.badMonthLoss', section: 'time', role: 'assumption', kind: 'range', percent: true, label: 'Hours lost in a bad month', unit: '% of hours', min: 0, max: 100, value: r(25, 50, 80), status: 'guess', help: '' },
+
+  // --- Grades --------------------------------------------------------------------
+  { id: 'grades.gain', section: 'grades', role: 'assumption', kind: 'range', label: 'Grade gained by doubling study hours', unit: 'points out of 10', min: 0, max: 5, value: r(0.1, 0.5, 1.2), status: 'guess', help: 'Halving the hours loses the same amount. Loosely informed by one study at one US college: an extra hour a day raised first-term grades by 0.36 on a 4-point scale, with a wide margin (standard error 0.18), while a plain comparison of students showed only 0.04.', source: ['Stinebrickner and Stinebrickner, NBER 13341', 'https://www.nber.org/papers/W13341'] },
+  { id: 'grades.luck', section: 'grades', role: 'assumption', kind: 'range', label: 'Luck in a term grade', unit: 'points, typical swing', min: 0, max: 3, value: r(0.15, 0.3, 0.5), status: 'guess', help: 'Two terms in three land within this distance of what the hours deserve.' },
+  { id: 'grades.slipChance', section: 'grades', role: 'assumption', kind: 'range', percent: true, label: 'Chance graduation comes late', unit: '%', min: 0, max: 100, value: r(5, 15, 30), status: 'guess', help: 'A failed course, a missing certificate, a thesis that runs over.' },
+  { id: 'grades.slipMonths', section: 'grades', role: 'assumption', kind: 'range', label: 'How late, if it does', unit: 'months', min: 0, max: 36, value: r(3, 6, 12), status: 'guess', help: '' },
+
+  // --- Tutoring and other paid work ------------------------------------------------
+  { id: 'tutoring.price', section: 'tutoring', role: 'assumption', kind: 'range', label: 'Price of a lesson hour', unit: 'thousand VND', min: 0, max: 5000, value: r(80, 120, 170), status: 'guess', help: 'Set around one advert offering 68 to 150 thousand an hour for IELTS classes in Ho Chi Minh City (June 2026). One advert is not a survey: put in your own price.', source: ['JobsGO advert, June 2026', 'https://jobsgo.vn/viec-lam/gia-su-day-ielts-27782905580.html'], first: 4 },
+  { id: 'tutoring.held', section: 'tutoring', role: 'assumption', kind: 'range', percent: true, label: 'Lessons that take place', unit: '%', min: 0, max: 100, value: r(75, 88, 95), status: 'guess', help: 'Holidays, exams and illness on either side take the rest.' },
+  { id: 'tutoring.leaveChance', section: 'tutoring', role: 'assumption', kind: 'range', percent: true, label: 'Chance a student stops', unit: '% each month', min: 0, max: 100, value: r(2, 5, 10), status: 'guess', help: 'For each student.' },
+  { id: 'tutoring.refillChance', section: 'tutoring', role: 'assumption', kind: 'range', percent: true, label: 'Chance an empty place fills', unit: '% each month', min: 0, max: 100, value: r(15, 30, 60), status: 'guess', help: 'For each empty place.' },
+  { id: 'side.rate', section: 'tutoring', role: 'assumption', kind: 'range', label: 'Other paid work, price of a paid hour', unit: 'thousand VND', min: 0, max: 5000, value: r(80, 150, 250), status: 'guess', help: '' },
+  { id: 'side.paidShare', section: 'tutoring', role: 'assumption', kind: 'range', percent: true, label: 'Share of other work hours that are paid', unit: '%', min: 0, max: 100, value: r(20, 45, 75), status: 'guess', help: 'The rest goes on finding clients and unpaid changes.' },
+  { id: 'side.rampMonths', section: 'tutoring', role: 'assumption', kind: 'range', label: 'Months until other work is steady', unit: 'months', min: 1, max: 36, value: r(2, 5, 9), status: 'guess', help: 'Income from it grows evenly until then.' },
+
+  // --- Money ---------------------------------------------------------------------
+  { id: 'money.family', section: 'money', role: 'assumption', kind: 'range', label: 'Family support', unit: 'million VND a month', min: 0, max: 1000, value: r(3, 4, 5), status: 'example', help: 'What reaches you. Tuition they pay directly stays out. If they give you the money for it, count it here and enter the tuition below too.', first: 6 },
+  { id: 'money.living', section: 'money', role: 'assumption', kind: 'range', label: 'Living cost', unit: 'million VND a month', min: 0, max: 1000, value: r(5, 6, 7.5), status: 'sourced', help: 'Rent, food, transport, phone, fun. Two students in Hanoi told a newspaper nearly 6 million and 5 to 7 million a month in November 2026. Those are people, not a survey.', source: ['Tiền Phong, 2 November 2026', 'https://tienphong.vn/sinh-vien-lao-dong-tre-chat-vat-giai-bai-toan-chi-tieu-giua-thu-do-post1890829.tpo'], first: 5 },
+  { id: 'money.tuition', section: 'money', role: 'assumption', kind: 'range', label: 'Tuition you pay yourself', unit: 'million VND a term', min: 0, max: 1000, value: r(0, 0, 0), status: 'example', help: '0 if your family or a scholarship pays it directly.' },
+  { id: 'money.surpriseChance', section: 'money', role: 'assumption', kind: 'range', percent: true, label: 'Chance of a surprise cost', unit: '% each month', min: 0, max: 100, value: r(5, 10, 20), status: 'guess', help: 'A repair, a hospital visit, a wedding.' },
+  { id: 'money.surpriseSize', section: 'money', role: 'assumption', kind: 'range', perEvent: true, label: 'Size of a surprise cost', unit: 'million VND', min: 0, max: 1000, value: r(0.5, 2, 8), status: 'guess', help: 'Drawn afresh each time.' },
+
+  // --- Internship and first job ----------------------------------------------------
+  { id: 'internship.chanceEach', section: 'jobs', role: 'assumption', kind: 'range', percent: true, label: 'Chance per internship application', unit: '%', min: 0, max: 100, value: r(1, 5, 15), status: 'guess', help: 'No figure found for Vietnam.' },
+  { id: 'internship.hoursEach', section: 'jobs', role: 'assumption', kind: 'range', label: 'Hours per internship application', unit: 'h', min: 0, max: 100, value: r(0.5, 1.5, 4), status: 'guess', help: '' },
+  { id: 'internship.pay', section: 'jobs', role: 'assumption', kind: 'range', label: 'Internship pay', unit: 'million VND a month', min: 0, max: 1000, value: r(4, 5, 8), status: 'sourced', help: 'Most automation internships in Vietnam that showed a figure on 25 December 2026 paid 4 to 8 million a month.', source: ['One of the postings read: KONE Vietnam', 'https://careerviet.vn/vi/tim-viec-lam/thuc-tap-sinh-ky-thuat-bao-tri-ha-noi-ho-chi-minh.35C900C2.html'] },
+  { id: 'internship.hours', section: 'jobs', role: 'assumption', kind: 'range', label: 'Internship hours with travel', unit: 'h a week', min: 0, max: 100, value: r(30, 42, 50), status: 'guess', help: '' },
+  { id: 'internship.boost', section: 'jobs', role: 'assumption', kind: 'range', label: 'What an internship does to job odds', unit: 'times', min: 1, max: 10, value: r(1, 1.4, 2.5), status: 'guess', help: '1 means no help. 2 means each application is twice as likely to work.' },
+  { id: 'job.chanceEach', section: 'jobs', role: 'assumption', kind: 'range', percent: true, label: 'Chance per job application', unit: '%', min: 0, max: 100, value: r(0.7, 2, 6), status: 'guess', help: 'Before skills and an internship are counted. No figure found for Vietnam. For scale: UK employers got 140 applications per graduate job in 2025 (0.7%), and 3.9% of entry-level applications logged by users of a US tracking site led to an interview in 2026.', source: ['ISE, UK, 2025', 'https://ise.org.uk/knowledge/insights/552/the_application_explosion_key_insights_for_employers/'] },
+  { id: 'job.hoursEach', section: 'jobs', role: 'assumption', kind: 'range', label: 'Hours per job application', unit: 'h', min: 0, max: 100, value: r(0.5, 2, 5), status: 'guess', help: 'Interviews and tests spread over all applications.' },
+  { id: 'job.skillGain', section: 'jobs', role: 'assumption', kind: 'range', percent: true, label: 'Better odds per 100 h of job skills', unit: '%', min: 0, max: 500, value: r(0, 15, 40), status: 'guess', help: 'Counted for the first 300 hours only.' },
+  { id: 'job.monthsToStart', section: 'jobs', role: 'assumption', kind: 'range', label: 'Months from offer to first day', unit: 'months', min: 0, max: 24, value: r(1, 1, 3), status: 'guess', help: '' },
+  { id: 'job.pay', section: 'jobs', role: 'assumption', kind: 'range', label: 'First job, offered pay', unit: 'million VND a month', min: 0, max: 1000, value: r(9, 12.5, 18), status: 'sourced', help: 'Hanoi University of Science and Technology graduates averaged 12 to 12.5 million, and TopCV shows 12 to 18 million as common for automation engineers of all experience. Read 25 December 2026.', source: ['VnExpress on HUST graduates', 'https://vnexpress.net/sinh-vien-bach-khoa-ha-noi-nhan-luong-trung-binh-12-trieu-dong-4990762.html'] },
+  { id: 'job.kept', section: 'jobs', role: 'assumption', kind: 'range', percent: true, label: 'Pay kept after insurance and tax', unit: '%', min: 0, max: 100, value: r(86, 89, 92), status: 'guess', help: '' },
+  { id: 'job.hours', section: 'jobs', role: 'assumption', kind: 'range', label: 'Job hours with travel', unit: 'h a week', min: 0, max: 100, value: r(44, 50, 60), status: 'guess', help: '' },
+
+  // --- Master's ------------------------------------------------------------------
+  { id: 'programmes', section: 'masters', role: 'assumption', kind: 'programmes', label: 'Programmes', status: 'guess', first: 8, help: 'Tick the ones you would apply to. The chance is for a place plus funding that covers living, for a student with the reference average below. Deadlines repeat the latest cycle: no programme had published 2028 dates when this list was read on 25 December 2026.', value: [
+    ['epico', 'E-PiCo Plus, Erasmus Mundus (Nantes)', true, '2028-01', null, '2028-07', r(1, 4, 12), '20 awards for each intake', 'https://master-epico.ec-nantes.fr/english-version/admission/fees-scholarships'],
+    ['milano', 'Politecnico di Milano, Automation and Control', true, '2027-12', 7, null, r(3, 10, 25), 'Covering living depends on the award', 'https://www.polimi.it/en/education/laurea-magistrale-programmes/programme-detail/automation-and-control-engineering'],
+    ['kaist', 'KAIST, Robotics (Korea)', true, '2028-02', null, null, r(3, 10, 25), 'Most admitted foreign students get support; entry is the hard part', 'https://admission.kaist.ac.kr/intl-graduate/FinancialSupport/Scholarship/KAISTScholarship'],
+    ['torino', 'Politecnico di Torino', true, '2028-01', null, null, r(5, 18, 40), 'Regional grant depends on family income', 'https://www.polito.it/en/education/international-students/financial-aid'],
+    ['bologna', 'Bologna, Automation Engineering', true, '2028-01', null, null, r(5, 18, 40), 'Asks for 25 out of 30: check how your average converts. Regional grant depends on family income', 'https://corsi.unibo.it/2cycle/AutomationEngineering/how-to-enrol'],
+    ['delft', 'TU Delft, Systems and Control', false, '2027-12', 7.5, null, r(0.5, 2, 6), 'Ask first whether an Automation degree is accepted. Two awards for each faculty', 'https://tudelft.nl/onderwijs/opleidingen/masters/sc/msc-systems-control/admission-and-application'],
+    ['leuven', 'KU Leuven, Electrical Engineering', false, '2028-01', null, null, r(0.5, 2, 6), 'Ask first whether an Automation degree is accepted. Needs the GRE', 'https://eng.kuleuven.be/en/study/masters/electrical-engineering/electrical-engineering/admission-applications'],
+    ['eucore', 'EU-CORE, Erasmus Mundus (Nantes)', false, '2028-01', null, '2028-07', r(1, 4, 12), 'Ask first whether an Automation degree is accepted', 'https://master-eu-core.ec-nantes.fr/admission/students/fees-scholarships'],
+    ['sjtu', 'Shanghai Jiao Tong', false, '2027-12', null, null, r(3, 10, 25), 'Government scholarship', 'https://en.sjtu.edu.cn/study-sjtu/prospective/degree-programs/268'],
+    ['postech', 'POSTECH (Korea)', false, '2028-04', null, null, r(3, 10, 25), '', 'https://adm-g.postech.ac.kr/ENG/graduate-info/support-policy/'],
+    ['unist', 'UNIST (Korea)', false, '2028-04', null, null, r(5, 18, 40), '', 'https://admg-intl.unist.ac.kr/study-at-unist/scholarships/'],
+    ['ntust', 'NTUST (Taiwan)', false, '2028-03', null, null, r(5, 18, 40), 'The scholarship may not cover rent off campus', 'https://oia-r.ntust.edu.tw/var/file/60/1060/img/1147/126125013.pdf'],
+  ].map(([id, name, apply, deadline, minGrade, graduateBy, chance, note, source]) => ({ id, name, apply, deadline, minGrade, graduateBy, chance, note, source })) },
+  { id: 'masters.referenceGrade', section: 'masters', role: 'assumption', kind: 'number', label: 'Average those chances are meant for', unit: 'out of 10', min: 0, max: 10, value: 7.5, status: 'guess', help: '' },
+  { id: 'masters.gradeBonus', section: 'masters', role: 'assumption', kind: 'range', percent: true, label: 'Better odds per grade point above that average', unit: '%', min: 0, max: 500, value: r(20, 60, 120), status: 'guess', help: 'A point below makes the odds worse by as much.' },
+  { id: 'masters.alike', section: 'masters', role: 'assumption', kind: 'range', percent: true, label: "How alike the programmes' decisions are", unit: '%', min: 0, max: 100, value: r(20, 45, 75), status: 'guess', help: '0: each university decides on its own. 100: a strong file wins everywhere and a weak one nowhere. It does not change any single chance, only whether offers come together.' },
+  { id: 'masters.hoursEach', section: 'masters', role: 'assumption', kind: 'range', label: "Hours for one master's application", unit: 'h', min: 0, max: 500, value: r(12, 22, 40), status: 'guess', help: '' },
+  { id: 'masters.decisionMonth', section: 'masters', role: 'assumption', kind: 'month', label: "Month you know the programmes' answers", min: 0, max: 60, value: '2028-05', status: 'guess', help: '' },
+  { id: 'masters.startMonth', section: 'masters', role: 'assumption', kind: 'month', label: 'Month you would leave', min: 1, max: 60, value: '2028-09', status: 'guess', help: '' },
+  { id: 'masters.papersFail', section: 'masters', role: 'assumption', kind: 'range', percent: true, label: 'Chance visa or papers fail', unit: '%', min: 0, max: 100, value: r(2, 5, 15), status: 'guess', help: '' },
+  { id: 'masters.upFront', section: 'masters', role: 'assumption', kind: 'range', label: 'Cash needed before leaving', unit: 'million VND', min: 0, max: 5000, value: r(25, 40, 70), status: 'guess', help: 'Flight, visa, deposit, first weeks. If your family would pay part of it, lower this.', first: 9 },
+
+  // --- Goals ---------------------------------------------------------------------
+  { id: 'goals.income', section: 'goals', role: 'goal', kind: 'number', label: 'Own income, average month of 2027', unit: 'million VND', min: 0, max: 1000, value: 5, status: 'example', help: '' },
+  { id: 'goals.savings', section: 'goals', role: 'goal', kind: 'number', label: 'Savings on 31 August 2028', unit: 'million VND', min: -1000, max: 10000, value: 40, status: 'example', help: 'The last day before leaving for a September start.' },
+  { id: 'goals.grade', section: 'goals', role: 'goal', kind: 'number', label: 'Final grade average', unit: 'out of 10', min: 0, max: 10, value: 7.5, status: 'example', help: '' },
+];
+
+const BY_ID = Object.fromEntries(INPUTS.map((i) => [i.id, i]));
+
+function exampleInputs() {
+  return structuredClone(Object.fromEntries(INPUTS.map((i) => [i.id, i.value])));
+}
+
+// src/rng.js
+// Random numbers as a fixed function of (seed, version, stream, step).
+// Nothing is drawn "in order", so changing one input leaves all other luck untouched.
+
+function mix(h, k) {
+  k = Math.imul(k, 0xcc9e2d51); k = (k << 15) | (k >>> 17); k = Math.imul(k, 0x1b873593);
+  h ^= k; h = (h << 13) | (h >>> 19);
+  return (Math.imul(h, 5) + 0xe6546b64) | 0;
+}
+
+function finish(h) {
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
+  h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+function makeRng(seed) {
+  const start = finish(mix(0x9747b28c, seed | 0)) | 0;
+  return function uniform(version, stream, step) {
+    const h = finish(mix(mix(mix(start, version), stream), step) ^ 12);
+    return (h + 0.5) / 4294967296; // never exactly 0 or 1
+  };
+}
+
+function streamId(name) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 0x01000193);
+  return finish(h) | 0;
+}
+
+function triangular(u, low, likely, high) {
+  const span = high - low;
+  if (!(span > 0)) return low;
+  const cut = (likely - low) / span;
+  return u < cut
+    ? low + Math.sqrt(u * span * (likely - low))
+    : high - Math.sqrt((1 - u) * span * (high - likely));
+}
+
+// Inverse of the normal distribution (P. J. Acklam's rational approximation, relative error about 1e-9).
+function normalQuantile(p) {
+  if (p <= 0) return -Infinity;
+  if (p >= 1) return Infinity;
+  const tail = (q) =>
+    (((((-7.784894002430293e-3 * q - 3.223964580411365e-1) * q - 2.400758277161838) * q - 2.549732539343734) * q
+      + 4.374664141464968) * q + 2.938163982698783)
+    / ((((7.784695709041462e-3 * q + 3.224671290700398e-1) * q + 2.445134137142996) * q + 3.754408661907416) * q + 1);
+  if (p < 0.02425) return tail(Math.sqrt(-2 * Math.log(p)));
+  if (p > 1 - 0.02425) return -tail(Math.sqrt(-2 * Math.log(1 - p)));
+  const q = p - 0.5, r = q * q;
+  return (((((-3.969683028665376e1 * r + 2.209460984245205e2) * r - 2.759285104469687e2) * r + 1.38357751867269e2) * r
+      - 3.066479806614716e1) * r + 2.506628277459239) * q
+    / (((((-5.447609879822406e1 * r + 1.615858368580409e2) * r - 1.556989798598866e2) * r + 6.680131188771972e1) * r
+      - 1.328068155288572e1) * r + 1);
+}
+
+// src/stats.js
+// Small summaries of many versions.
+
+function quantile(sorted, p) {
+  const at = p * (sorted.length - 1), i = Math.floor(at), j = Math.min(i + 1, sorted.length - 1);
+  return sorted[i] + (sorted[j] - sorted[i]) * (at - i);
+}
+
+function outOf100(share) {
+  if (share <= 0) return '0';
+  if (share >= 1) return '100';
+  if (share < 0.005) return 'under 1';
+  if (share > 0.995) return 'over 99';
+  return String(Math.round(share * 100));
+}
+
+function samplingError(share, n) {
+  return 1.96 * Math.sqrt((share * (1 - share)) / n);
+}
+
+function roundStep(raw) {
+  const power = 10 ** Math.floor(Math.log10(raw)), lead = raw / power;
+  return (lead <= 1 ? 1 : lead <= 2 ? 2 : lead <= 5 ? 5 : 10) * power;
+}
+
+function histogram(values, wantedBins = 20) {
+  let low = Infinity, high = -Infinity;
+  for (const v of values) { if (v < low) low = v; if (v > high) high = v; }
+  if (!(high > low)) return { step: 0, bins: [{ from: low, to: low, count: values.length }] };
+  const step = roundStep((high - low) / wantedBins);
+  const first = Math.floor(low / step), last = Math.max(first, Math.ceil(high / step) - 1);
+  const bins = [];
+  for (let k = first; k <= last; k++) bins.push({ from: k * step, to: (k + 1) * step, count: 0 });
+  for (const v of values) bins[Math.min(Math.floor(v / step) - first, bins.length - 1)].count++;
+  return { step, bins };
+}
+
+// src/inputs.js
+// Checking, reading and writing inputs.
+
+
+const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FORMAT = 'future-simulator-inputs';
+const FORMAT_VERSION = 1;
+
+function monthIndex(text) {
+  const m = typeof text === 'string' && /^(\d{4})-(\d{2})$/.exec(text);
+  if (!m || +m[2] < 1 || +m[2] > 12) return NaN;
+  return (+m[1] - FIRST_YEAR) * 12 + +m[2] - 1;
+}
+
+function monthText(index) {
+  return `${FIRST_YEAR + Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+}
+
+function monthLabel(index) {
+  return `${NAMES[index % 12]} ${FIRST_YEAR + Math.floor(index / 12)}`;
+}
+
+function parseNumber(text) {
+  const t = String(text).trim().replace('−', '-');
+  if (!/^-?\d+([.,]\d+)?$/.test(t)) return NaN;
+  if (/^-?0*[1-9]\d*[.,]\d{3}$/.test(t)) return NaN; // 1.500: 1.5 or 1500?
+  return Number(t.replace(',', '.'));
+}
+
+const isNumber = (x) => typeof x === 'number' && Number.isFinite(x);
+const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+
+function numberProblem(x, min, max) {
+  if (!isNumber(x)) return 'Needs a number, such as 7.5.';
+  return x < min || x > max ? `Has to be between ${min} and ${max}.` : null;
+}
+
+function rangeProblem(v, min, max) {
+  if (!isObject(v)) return 'Needs three numbers: lowest, most likely, highest.';
+  for (const k of ['low', 'likely', 'high']) { const p = numberProblem(v[k], min, max); if (p) return p; }
+  return v.low <= v.likely && v.likely <= v.high ? null : 'Put them in order: lowest, most likely, highest.';
+}
+
+function monthProblem(v, min, max) {
+  const m = monthIndex(v);
+  if (Number.isNaN(m)) return 'Needs a month, such as 2028-06.';
+  return m < min || m > max ? `Has to be a month from ${monthText(min)} to ${monthText(max)}.` : null;
+}
+
+function termsProblem(list) {
+  if (!Array.isArray(list) || list.length > 8) return 'Needs a list of up to 8 terms.';
+  for (const t of list) {
+    if (!isObject(t) || typeof t.name !== 'string' || t.name.length > 80) return 'Each term needs a name.';
+    const p = monthProblem(t.start, 0, 60) ?? monthProblem(t.end, 0, 60);
+    if (p) return `${t.name}: ${p}`;
+    if (monthIndex(t.end) < monthIndex(t.start)) return `${t.name} ends before it starts.`;
+    const c = numberProblem(t.credits, 0, 100);
+    if (c) return `${t.name}, credits: ${c}`;
+  }
+  const order = [...list].sort((a, b) => monthIndex(a.start) - monthIndex(b.start));
+  for (let i = 1; i < order.length; i++) {
+    if (monthIndex(order[i].start) <= monthIndex(order[i - 1].end)) return `${order[i - 1].name} and ${order[i].name} overlap.`;
+  }
+  return null;
+}
+
+function programmesProblem(list) {
+  if (!Array.isArray(list) || list.length > 40) return 'Needs a list of up to 40 programmes.';
+  const ids = new Set();
+  for (const p of list) {
+    if (!isObject(p) || typeof p.name !== 'string' || !p.name.trim() || p.name.length > 120) return 'Each programme needs a name.';
+    if (typeof p.id !== 'string' || !/^[\w-]{1,40}$/.test(p.id) || ids.has(p.id)) return `${p.name} needs a short id of its own.`;
+    ids.add(p.id);
+    if (typeof p.apply !== 'boolean') return `${p.name}: "apply" has to be true or false.`;
+    const m = monthProblem(p.deadline, 0, 60) ?? (p.graduateBy == null ? null : monthProblem(p.graduateBy, 0, 60))
+      ?? (p.minGrade == null ? null : numberProblem(p.minGrade, 0, 10)) ?? rangeProblem(p.chance, 0, 100);
+    if (m) return `${p.name}: ${m}`;
+  }
+  return null;
+}
+
+function checkValue(input, v) {
+  switch (input.kind) {
+    case 'number': return numberProblem(v, input.min, input.max);
+    case 'whole': return numberProblem(v, input.min, input.max) ?? (Number.isInteger(v) ? null : 'Needs a whole number.');
+    case 'range': return rangeProblem(v, input.min, input.max);
+    case 'month': return monthProblem(v, input.min, input.max);
+    case 'pick': return input.options.some(([k]) => k === v) ? null : `Has to be one of: ${input.options.map(([k]) => k).join(', ')}.`;
+    case 'terms': return termsProblem(v);
+    case 'programmes': return programmesProblem(v);
+    default: throw new Error(`Unknown kind ${input.kind}`);
+  }
+}
+
+function checkInputs(inputs) {
+  const errors = [], warnings = [];
+  for (const input of INPUTS) {
+    const problem = checkValue(input, inputs[input.id]);
+    if (problem) errors.push({ id: input.id, message: `${input.label}: ${problem}` });
+  }
+  if (errors.length) return { errors, warnings };
+
+  const m = (id) => monthIndex(inputs[id]);
+  const graduation = m('grades.graduation');
+  if (inputs['plan.internshipApplications'] > 0 && m('plan.internshipStart') <= m('plan.internshipSearch')) {
+    warnings.push('The internship starts no later than the month you apply, so no version gets one.');
+  }
+  for (const t of inputs.terms) {
+    if (monthIndex(t.end) > graduation) warnings.push(`${t.name} ends after your planned graduation, so it is not counted.`);
+    else if (monthIndex(t.end) >= MONTHS) warnings.push(`${t.name} ends after December 2028, so its grade is not counted.`);
+  }
+  const ticked = inputs.programmes.filter((p) => p.apply);
+  if (ticked.length && graduation >= m('masters.startMonth')) {
+    warnings.push("You graduate too late for a master's that starts in " + monthLabel(m('masters.startMonth')) + '. Plan for a 2029 start instead.');
+  }
+  if (ticked.length && inputs['plan.mastersHours'] === 0) warnings.push("Programmes are ticked but no hours go into master's applications, so none is sent.");
+  if (ticked.some((p) => monthIndex(p.deadline) >= m('masters.decisionMonth'))) {
+    warnings.push('A ticked programme closes in or after the month you expect the answers. Move that month later.');
+  }
+  return { errors, warnings };
+}
+
+// Keep only the fields the model knows, so a file cannot smuggle anything else in.
+function clean(input, v) {
+  const range = (x) => ({ low: x.low, likely: x.likely, high: x.high });
+  if (input.kind === 'range') return range(v);
+  if (input.kind === 'terms') return v.map((t) => ({ name: t.name, start: t.start, end: t.end, credits: t.credits }));
+  if (input.kind === 'programmes') {
+    return v.map((p) => ({
+      id: p.id, name: p.name, apply: p.apply, deadline: p.deadline, minGrade: p.minGrade ?? null, graduateBy: p.graduateBy ?? null,
+      chance: range(p.chance), note: typeof p.note === 'string' ? p.note.slice(0, 300) : '',
+      source: typeof p.source === 'string' && /^https:\/\/[^\s"<>]+$/.test(p.source) ? p.source : '',
+    }));
+  }
+  return v;
+}
+
+// Inputs a plan can change. The lists have editors of their own; `apply` stands for ticking none or all programmes.
+const canPlan = (input) => !['terms', 'programmes'].includes(input.kind);
+const MOST_PLANS = 3;
+
+function cleanPlans(list, notes) {
+  if (!Array.isArray(list)) { notes.push('The plans to compare were skipped: they have to be a list.'); return []; }
+  const plans = [];
+  for (const p of list) {
+    if (!isObject(p) || typeof p.name !== 'string' || p.name.length > 60 || !isObject(p.changes)) { notes.push('A plan to compare was skipped: it needs a name and its changes.'); continue; }
+    if (plans.length === MOST_PLANS) { notes.push(`The plan "${p.name}" was skipped: ${MOST_PLANS} are the most this page compares.`); continue; }
+    const changes = {};
+    for (const [id, value] of Object.entries(p.changes)) {
+      const input = Object.hasOwn(BY_ID, id) && canPlan(BY_ID[id]) ? BY_ID[id] : null;
+      const problem = id === 'apply' ? (['none', 'all'].includes(value) ? null : 'Has to be none or all.') : input ? checkValue(input, value) : 'A plan cannot change it.';
+      if (problem) notes.push(`"${id.slice(0, 60)}" in the plan "${p.name}" was skipped. ${problem}`);
+      else changes[id] = structuredClone(input ? clean(input, value) : value);
+    }
+    plans.push({ name: p.name, changes });
+  }
+  return plans;
+}
+
+function writeFile({ name, inputs, yours, plans }) {
+  return JSON.stringify({ format: FORMAT, version: FORMAT_VERSION, name, yours, inputs, plans }, null, 2) + '\n';
+}
+
+// Returns the inputs in use with the file's values laid over them. Entries the file lacks stay as they were.
+function parseFile(text, current, currentYours) {
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error('This is not a readable JSON file.'); }
+  if (!isObject(data) || data.format !== FORMAT || (data.inputs !== undefined && !isObject(data.inputs))) throw new Error('This is not an inputs file for the Future Simulator.');
+  if (!(data.version <= FORMAT_VERSION)) throw new Error('This file was made by a newer Future Simulator. Use that version to open it.');
+  const inputs = structuredClone(current), notes = [], taken = [];
+  for (const [id, value] of Object.entries(data.inputs ?? {})) {
+    const input = Object.hasOwn(BY_ID, id) ? BY_ID[id] : null;
+    if (!input) { notes.push(`"${id.slice(0, 60)}" is not an input this version knows. Skipped.`); continue; }
+    const problem = checkValue(input, value);
+    if (problem) { notes.push(`${input.label} was skipped. ${problem}`); continue; }
+    inputs[id] = structuredClone(clean(input, value));
+    taken.push(id);
+  }
+  const marked = Array.isArray(data.yours) ? taken.filter((id) => data.yours.includes(id)) : taken;
+  const yours = [...new Set([...currentYours.filter((id) => !taken.includes(id)), ...marked])];
+  const plans = data.plans === undefined ? {} : { plans: cleanPlans(data.plans, notes) };
+  return { name: typeof data.name === 'string' ? data.name.slice(0, 80) : '', inputs, yours, notes, ...plans };
+}
+
+// src/model.js
+// The model. Written from docs/MODEL.md; section numbers below refer to it.
+
+
+
+
+const ABROAD = 1, JOB = 2, LOOKING = 3, STUDYING = 4;
+const WEEKS = 52 / 12;
+const ITEMS = ['study', 'lessons', 'side', 'skills', 'masters', 'internshipApplications', 'jobApplications'];
+const STUDY = 0, LESSONS = 1, SIDE = 2, SKILLS = 3, MASTERS = 4, INTERN_APPS = 5, JOB_APPS = 6;
+const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
+const nothing = { low: 0, likely: 0, high: 0 };
+
+function compile(inputs, seed) {
+  const u = makeRng(seed);
+  const at = (id) => monthIndex(inputs[id]);
+  const scaled = (range, percent) => (percent ? { low: range.low / 100, likely: range.likely / 100, high: range.high / 100 } : range);
+  const drawn = INPUTS.filter((i) => i.kind === 'range' && !i.perEvent)
+    .map((i) => ({ id: i.id, stream: streamId(i.id), ...scaled(inputs[i.id], i.percent) }));
+  const surpriseSize = inputs['money.surpriseSize'];
+  const S = Object.fromEntries(['bad', 'surprise', 'surprise.size', 'slip', 'grade', 'internship', 'job', 'papers', 'shared'].map((n) => [n, streamId(`luck.${n}`)]));
+  const placeStreams = Array.from({ length: inputs['plan.students'] }, (_, k) => streamId(`luck.place.${k}`));
+
+  const planned = at('grades.graduation');
+  const terms = inputs.terms.map((t, k) => ({ start: monthIndex(t.start), end: monthIndex(t.end), credits: t.credits, step: k }))
+    .filter((t) => t.end < MONTHS && t.end <= planned);
+  const termOf = new Int8Array(MONTHS).fill(-1);
+  terms.forEach((t, k) => { for (let m = t.start; m <= t.end; m++) termOf[m] = k; });
+
+  const programmes = inputs.programmes.map((p, k) => ({
+    id: p.id, name: p.name, apply: p.apply, table: k, deadline: monthIndex(p.deadline), minGrade: p.minGrade ?? -Infinity,
+    graduateBy: p.graduateBy == null ? Infinity : monthIndex(p.graduateBy), chance: scaled(p.chance ?? nothing, true),
+    chanceStream: streamId(`programme.${p.id}.chance`), luckStream: streamId(`programme.${p.id}.luck`),
+  })).filter((p) => p.apply);
+  const lastDeadline = programmes.reduce((m, p) => Math.max(m, p.deadline), -1);
+
+  const plan = {
+    study: inputs['plan.studyHours'], lesson: inputs['plan.lessonHours'], perStudent: inputs['plan.lessonHours'] + inputs['plan.prepHours'],
+    side: inputs['plan.sideHours'], sideStart: at('plan.sideStart'), skills: inputs['plan.skillHours'],
+    internApps: inputs['plan.internshipApplications'], internSearch: at('plan.internshipSearch'), internStart: at('plan.internshipStart'), internMonths: inputs['plan.internshipMonths'],
+    jobStart: at('plan.jobSearchStart'), jobApps: inputs['plan.jobApplications'], masters: inputs['plan.mastersHours'], mastersStart: at('plan.mastersStart'),
+    priority: inputs['plan.priority'], mastersFirst: inputs['plan.preference'] === 'masters',
+  };
+  const usualHours = inputs['grades.usualHours'], startAverage = inputs['grades.startAverage'], startCredits = inputs['grades.startCredits'];
+  const reference = inputs['masters.referenceGrade'], decision = at('masters.decisionMonth'), leaveMonth = at('masters.startMonth');
+  const start = inputs['money.start'];
+
+  function version(run, trace = false) {
+    const a = {};
+    for (const d of drawn) a[d.id] = triangular(u(run, d.stream, 0), d.low, d.likely, d.high);
+
+    const slipped = u(run, S.slip, 0) < a['grades.slipChance'];
+    const graduated = planned + (slipped ? Math.round(a['grades.slipMonths']) : 0);
+    const papersFail = u(run, S.papers, 0) < a['masters.papersFail'];
+
+    const savings = new Float64Array(MONTHS), income = new Float64Array(MONTHS), average = new Float64Array(MONTHS), overfull = new Uint8Array(MONTHS);
+    const places = placeStreams.map(() => true), wanted = new Float64Array(ITEMS.length), given = new Float64Array(ITEMS.length);
+    const applied = [], offers = [], log = trace ? [] : null;
+    let money = start, gradeNow = startAverage, credits = startCredits, termHours = 0;
+    let skillHours = 0, mastersHours = 0, spent = 0;
+    let internship = false, jobOffer = -1, jobStart = Infinity, wentTo = null, shortOfCash = false, lowest = start;
+
+    for (let m = 0; m < MONTHS; m++) {
+      const events = trace ? [] : null;
+
+      // 8. Leaving, before this month's money.
+      if (m === leaveMonth && !wentTo) {
+        const usable = offers.filter((p) => graduated <= p.graduateBy && graduated < m).sort((x, y) => x.table - y.table)[0];
+        if (usable && !papersFail && (plan.mastersFirst || jobOffer < 0)) {
+          if (money >= a['masters.upFront'] - 1e-9) { wentTo = usable; money -= a['masters.upFront']; lowest = Math.min(lowest, money); events?.push({ kind: 'left', name: usable.name, cost: a['masters.upFront'] }); }
+          else { shortOfCash = true; events?.push({ kind: 'short', name: usable.name, cost: a['masters.upFront'] }); }
+        } else if (offers.length && trace) events.push({ kind: 'stayed', why: papersFail && usable ? 'papers' : !usable ? 'degree' : 'job' });
+      }
+      if (wentTo) {
+        savings[m] = money; average[m] = gradeNow;
+        log?.push({ month: m, abroad: true, income: 0, savings: money, average: gradeNow, overfull: false, given: null, events });
+        continue;
+      }
+
+      // 2. Tutoring places.
+      let filled = 0;
+      for (let k = 0; k < places.length; k++) {
+        if (m > 0) {
+          const luck = u(run, placeStreams[k], m);
+          if (places[k]) { if (luck < a['tutoring.leaveChance']) { places[k] = false; events?.push({ kind: 'studentLeft' }); } }
+          else if (luck < a['tutoring.refillChance']) { places[k] = true; events?.push({ kind: 'studentJoined' }); }
+        }
+        if (places[k]) filled++;
+      }
+
+      // 3. Hours in the week.
+      const term = termOf[m];
+      let capacity = a['time.freeHours'] + (term < 0 ? a['time.breakExtra'] : 0);
+      if (u(run, S.bad, m) < a['time.badMonthChance']) { capacity *= 1 - a['time.badMonthLoss']; events?.push({ kind: 'badMonth' }); }
+      const working = m >= jobStart;
+      const interning = internship && !working && m >= plan.internStart && m < plan.internStart + plan.internMonths;
+      const room = Math.max(0, capacity - (working ? a['job.hours'] : interning ? a['internship.hours'] : 0));
+
+      const waiting = plan.mastersFirst && m >= decision && m < leaveMonth && planned < leaveMonth && offers.some((p) => planned <= p.graduateBy);
+      const searching = m >= plan.jobStart && jobOffer < 0 && !waiting;
+      wanted[STUDY] = term >= 0 ? plan.study : 0;
+      wanted[LESSONS] = filled * plan.perStudent;
+      wanted[SIDE] = m >= plan.sideStart ? plan.side : 0;
+      wanted[SKILLS] = plan.skills;
+      wanted[MASTERS] = m >= plan.mastersStart && m <= lastDeadline ? plan.masters : 0;
+      wanted[INTERN_APPS] = m === plan.internSearch ? (plan.internApps * a['internship.hoursEach']) / WEEKS : 0;
+      wanted[JOB_APPS] = searching ? (plan.jobApps * a['job.hoursEach']) / WEEKS : 0;
+      const tooMuch = share(wanted, given, room, plan.priority);
+      overfull[m] = tooMuch ? 1 : 0;
+      const givenShare = (k) => (wanted[k] > 0 ? given[k] / wanted[k] : 1);
+
+      // 4. Grades, at the end of a term.
+      if (term >= 0) {
+        const t = terms[term];
+        termHours += given[STUDY];
+        if (m === t.end) {
+          const mean = termHours / (t.end - t.start + 1);
+          termHours = 0;
+          const doublings = mean > 0 ? clamp(Math.log2(mean / usualHours), -2, 2) : -2;
+          const grade = clamp(startAverage + a['grades.gain'] * doublings + a['grades.luck'] * normalQuantile(u(run, S.grade, t.step)), 0, 10);
+          if (credits + t.credits > 0) gradeNow = (gradeNow * credits + grade * t.credits) / (credits + t.credits);
+          credits += t.credits;
+          events?.push({ kind: 'grade', grade, hours: mean });
+        }
+      }
+
+      // 5. Internship.
+      if (m === plan.internSearch && plan.internStart > m) {
+        const n = plan.internApps * givenShare(INTERN_APPS);
+        if (u(run, S.internship, 0) < 1 - (1 - a['internship.chanceEach']) ** n) { internship = true; events?.push({ kind: 'internshipOffer' }); }
+        else if (n > 0) events?.push({ kind: 'internshipNone' });
+      }
+
+      // 6. Job skills.
+      skillHours += given[SKILLS] * WEEKS;
+
+      // 7. Master's applications.
+      mastersHours += given[MASTERS] * WEEKS;
+      for (const p of programmes) { // table order within a month
+        if (p.deadline !== m) continue;
+        if (mastersHours - spent < a['masters.hoursEach'] - 1e-9 || plan.masters === 0) { events?.push({ kind: 'missed', name: p.name, why: 'hours' }); continue; }
+        if (gradeNow < p.minGrade - 1e-9) { events?.push({ kind: 'missed', name: p.name, why: 'grade' }); continue; }
+        if (planned > p.graduateBy) { events?.push({ kind: 'missed', name: p.name, why: 'graduation' }); continue; }
+        spent += a['masters.hoursEach'];
+        applied.push(p.id);
+        events?.push({ kind: 'applied', name: p.name });
+        const own = triangular(u(run, p.chanceStream, 0), p.chance.low, p.chance.likely, p.chance.high);
+        const chance = clamp(own * (1 + a['masters.gradeBonus'] * (gradeNow - reference)), 0, 0.95);
+        const r = a['masters.alike'];
+        const strength = Math.sqrt(r) * normalQuantile(u(run, S.shared, 0)) + Math.sqrt(1 - r) * normalQuantile(u(run, p.luckStream, 0));
+        if (strength < normalQuantile(chance)) offers.push(p);
+      }
+      if (trace && m === decision && applied.length) events.push({ kind: 'answers', offers: offers.map((p) => p.name), applied: applied.length });
+
+      // 9. Job search.
+      if (searching) {
+        const hadInternship = internship && m >= plan.internStart;
+        const p = Math.min(0.9, a['job.chanceEach'] * (1 + (a['job.skillGain'] * Math.min(skillHours, 300)) / 100) * (hadInternship ? a['internship.boost'] : 1));
+        if (u(run, S.job, m) < 1 - (1 - p) ** (plan.jobApps * givenShare(JOB_APPS))) {
+          jobOffer = m;
+          jobStart = Math.max(m + Math.max(1, Math.round(a['job.monthsToStart'])), graduated + 1);
+          events?.push({ kind: 'jobOffer', start: jobStart });
+        }
+      }
+
+      // 10. Money.
+      const lessons = (filled * plan.lesson * WEEKS * a['tutoring.held'] * a['tutoring.price'] * givenShare(LESSONS)) / 1000;
+      const ramp = Math.min(1, (m - plan.sideStart + 1) / a['side.rampMonths']);
+      const side = m >= plan.sideStart ? (given[SIDE] * WEEKS * a['side.paidShare'] * a['side.rate'] * ramp) / 1000 : 0;
+      const pay = working ? a['job.pay'] * a['job.kept'] : interning ? a['internship.pay'] : 0;
+      income[m] = lessons + side + pay;
+      money += a['money.family'] + income[m] - a['money.living'];
+      if (term >= 0 && m === terms[term].start) money -= a['money.tuition'];
+      if (u(run, S.surprise, m) < a['money.surpriseChance']) {
+        const cost = triangular(u(run, S['surprise.size'], m), surpriseSize.low, surpriseSize.likely, surpriseSize.high);
+        money -= cost;
+        events?.push({ kind: 'surprise', cost });
+      }
+      lowest = Math.min(lowest, money);
+      savings[m] = money; average[m] = gradeNow;
+      if (trace) {
+        if (m === graduated) events.push({ kind: 'graduated', late: graduated - planned });
+        log.push({ month: m, abroad: false, working, interning, filled, income: income[m], savings: money, average: gradeNow, overfull: tooMuch, room,
+          given: Object.fromEntries(ITEMS.map((n, k) => [n, given[k]])), events });
+      }
+    }
+
+    const state = wentTo ? ABROAD : jobOffer >= 0 ? JOB : graduated < MONTHS ? LOOKING : STUDYING;
+    return { state, savings, income, average, overfull, applied, offers: offers.map((p) => p.id), wentTo: wentTo?.name ?? null, shortOfCash, internship, jobOffer, jobStart, graduated, lowest, assumptions: a, log };
+  }
+  return { version };
+}
+
+// Fills `given` from `wanted`. Returns true if the week was too full.
+function share(wanted, given, room, priority) {
+  let total = 0;
+  for (let k = 0; k < wanted.length; k++) total += wanted[k];
+  if (total <= room + 1e-9) { given.set(wanted); return false; }
+  const first = priority === 'lessons' ? LESSONS : priority === 'study' ? STUDY : -1;
+  const head = first < 0 ? 0 : Math.min(wanted[first], room);
+  const others = total - (first < 0 ? 0 : wanted[first]);
+  const factor = others > 0 ? (room - head) / others : 0;
+  for (let k = 0; k < wanted.length; k++) given[k] = k === first ? head : wanted[k] * factor;
+  return true;
+}
+
+function emptyRun(versions) {
+  return {
+    versions, savings: new Float64Array(versions * MONTHS), income: new Float64Array(versions * MONTHS), average: new Float64Array(versions * MONTHS), overfull: new Uint8Array(versions * MONTHS),
+    state: new Uint8Array(versions), offers: new Uint8Array(versions), applied: new Uint8Array(versions), shortOfCash: new Uint8Array(versions), internship: new Uint8Array(versions),
+    jobOffer: new Int8Array(versions), jobStart: new Float64Array(versions), graduated: new Int16Array(versions), lowest: new Float64Array(versions), programmes: {},
+  };
+}
+
+function fillRun(run, sim, from, to) {
+  for (let i = from; i < to; i++) {
+    const v = sim.version(i);
+    for (const k of ['savings', 'income', 'average', 'overfull']) run[k].set(v[k], i * MONTHS);
+    for (const k of ['state', 'jobOffer', 'jobStart', 'graduated', 'lowest']) run[k][i] = v[k];
+    run.applied[i] = v.applied.length;
+    run.offers[i] = v.offers.length;
+    for (const id of v.applied) (run.programmes[id] ??= { applied: 0, offers: 0 }).applied++;
+    for (const id of v.offers) run.programmes[id].offers++;
+    run.shortOfCash[i] = v.shortOfCash ? 1 : 0;
+    run.internship[i] = v.internship ? 1 : 0;
+  }
+}
+
+function runMany(inputs, { versions = 10000, seed = 1 } = {}) {
+  const run = emptyRun(versions);
+  fillRun(run, compile(inputs, seed), 0, versions);
+  return run;
+}
+
+// src/summary.js
+// Turns a finished run into the figures the page shows.
+
+
+
+
+
+const ENDINGS = [
+  [ABROAD, 'abroad', "On a funded master's"], [JOB, 'job', 'Graduate job, started or signed'],
+  [LOOKING, 'looking', 'Graduated, still looking'], [STUDYING, 'studying', 'Still studying'],
+];
+const REACHED = 1e-9; // so that adding up fractions does not miss a goal that is met exactly
+
+function summarise(run, inputs) {
+  const n = run.versions, share = (f) => { let c = 0; for (let i = 0; i < n; i++) if (f(i)) c++; return c / n; };
+
+  const fans = {};
+  for (const measure of ['savings', 'income', 'average']) {
+    fans[measure] = Array.from({ length: MONTHS }, (_, m) => {
+      const x = new Float64Array(n);
+      for (let i = 0; i < n; i++) x[i] = run[measure][i * MONTHS + m];
+      x.sort();
+      return { p10: quantile(x, 0.1), p25: quantile(x, 0.25), p50: quantile(x, 0.5), p75: quantile(x, 0.75), p90: quantile(x, 0.9) };
+    });
+  }
+
+  const income2027 = new Float64Array(n);
+  for (let i = 0; i < n; i++) { for (let m = 0; m < 12; m++) income2027[i] += run.income[i * MONTHS + m]; income2027[i] /= 12; }
+
+  const byMonth = (f) => Array.from({ length: MONTHS }, (_, m) => share((i) => f(i, m)));
+  return {
+    versions: n,
+    endings: ENDINGS.map(([state, key, label]) => ({ key, label, count: Math.round(share((i) => run.state[i] === state) * n) })),
+    fans,
+    income2027,
+    goals: {
+      income: share((i) => income2027[i] >= inputs['goals.income'] - REACHED),
+      savings: share((i) => run.savings[i * MONTHS + 19] >= inputs['goals.savings'] - REACHED), // end of August 2028
+      grade: share((i) => run.average[i * MONTHS + MONTHS - 1] >= inputs['goals.grade'] - REACHED),
+    },
+    belowZero: share((i) => run.lowest[i] < 0),
+    shortOfCash: share((i) => run.shortOfCash[i] === 1),
+    anyOffer: share((i) => run.offers[i] > 0),
+    internship: share((i) => run.internship[i] === 1),
+    jobByMonth: byMonth((i, m) => run.jobOffer[i] >= 0 && run.jobOffer[i] <= m),
+    fullWeeks: byMonth((i, m) => run.overfull[i * MONTHS + m] === 1),
+    programmes: inputs.programmes.filter((p) => p.apply).map((p) => ({ id: p.id, name: p.name, applied: run.programmes[p.id]?.applied ?? 0, offers: run.programmes[p.id]?.offers ?? 0 })),
+  };
+}
+
+// The goals and risks, as shares. What cannot happen with these inputs is left out.
+function mainResults(s, inputs) {
+  const applies = inputs.programmes.some((p) => p.apply);
+  return [
+    { label: `Goal: ${short(inputs['goals.savings'])} million saved by 31 August 2028`, share: s.goals.savings },
+    { label: `Goal: ${short(inputs['goals.income'])} million own income a month in 2027`, share: s.goals.income },
+    { label: `Goal: final average of ${short(inputs['goals.grade'], 2)}`, share: s.goals.grade },
+    { label: 'Savings drop below zero at some point', share: s.belowZero },
+    ...(inputs['plan.internshipApplications'] > 0 ? [{ label: 'Got an internship', share: s.internship }] : []),
+    ...(applies ? [{ label: 'Got at least one funded offer', share: s.anyOffer }, { label: 'Had an offer, but not the cash to leave', share: s.shortOfCash }] : []),
+  ];
+}
+
+// The version with a given ending (0 for any) whose final savings sit at `place` (0 lowest, 0.5 middle, 1 highest).
+function pickVersion(run, state, place) {
+  const list = [];
+  for (let i = 0; i < run.versions; i++) if (!state || run.state[i] === state) list.push(i);
+  if (!list.length) return -1;
+  const last = (i) => run.savings[i * MONTHS + MONTHS - 1];
+  list.sort((a, b) => last(a) - last(b) || a - b);
+  return list[Math.floor((list.length - 1) * place)];
+}
+
+// src/story.js
+// One version told month by month.
+
+
+const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const longMonth = (m) => `${FULL[m % 12]} ${FIRST_YEAR + Math.floor(m / 12)}`;
+const short = (x, digits = 1) => (Object.is(Math.round(x * 10 ** digits), -0) ? 0 : x).toFixed(digits).replace(/\.0$/, '');
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+function sentence(e, before) {
+  switch (e.kind) {
+    case 'studentLeft': return 'A tutoring student stopped.';
+    case 'studentJoined': return 'A new tutoring student filled an empty place.';
+    case 'badMonth': return 'A bad month: hours were lost.';
+    case 'grade': return `Term grade ${short(e.grade)}, after ${short(e.hours, 0)} h of study a week.`;
+    case 'internshipOffer': return 'Got the internship.';
+    case 'internshipNone': return 'None of the internship applications worked.';
+    case 'applied': return `Applied to ${e.name}.`;
+    case 'missed': return `${e.name} not sent: ${{ hours: 'not enough hours put into applications', grade: 'grade average below its minimum', graduation: 'graduation is after its cut-off' }[e.why]}.`;
+    case 'answers': return e.offers.length ? `Funded offer from ${e.offers.join(', ')} (${plural(e.applied, 'application')}).` : `No funded offer from ${plural(e.applied, 'application')}.`;
+    case 'jobOffer': return e.start < 24 ? `Job offer. Starts ${longMonth(e.start)}.` : 'Job offer. Starts after 2028.';
+    case 'surprise': return `Surprise cost of ${short(e.cost)} million.`;
+    case 'graduated': return e.late > 0 ? `Graduated ${plural(e.late, 'month')} late.` : 'Graduated on time.';
+    case 'left': return `Left for ${e.name}, after paying ${short(e.cost)} million up front.`;
+    case 'short': return `Could not leave for ${e.name}: it needs ${short(e.cost)} million and savings were ${short(before)}.`;
+    case 'stayed': return { papers: 'Had a funded offer, but the visa or papers failed.', degree: 'Had a funded offer, but the degree came too late.', job: 'Had a funded offer and kept the job instead.' }[e.why];
+    default: throw new Error(`No sentence for ${e.kind}`);
+  }
+}
+
+function story(version) {
+  return version.log.map((m, k) => ({ ...m, lines: m.events.map((e) => sentence(e, k ? version.savings[k - 1] : m.savings)) }));
+}
+
+// Where this version's draws sit inside your ranges: 0 is the lowest, 1 the highest.
+function assumptionRows(version, inputs) {
+  return Object.entries(version.assumptions).flatMap(([id, raw]) => {
+    const range = inputs[id], value = BY_ID[id].percent ? raw * 100 : raw;
+    return range.high > range.low ? [{ id, label: BY_ID[id].label, unit: BY_ID[id].unit, value, place: (value - range.low) / (range.high - range.low) }] : [];
+  });
+}
+
+// src/compare.js
+// Plans side by side. Every plan has the same luck, so what differs is what the change causes.
+
+
+
+
+
+const income2027 = (run, i) => { let sum = 0; for (let m = 0; m < 12; m++) sum += run.income[i * MONTHS + m]; return sum / 12; };
+const yes = (condition) => (condition ? 1 : 0);
+
+// kind 'share': 1 or 0 in each version, shown out of 100. kind 'amount': a number in `unit`.
+const OUTCOMES = [
+  { key: 'abroad', kind: 'share', label: "On a funded master's in December 2028", of: (run, i) => yes(run.state[i] === ABROAD) },
+  { key: 'job', kind: 'share', label: 'Graduate job, started or signed, by December 2028', of: (run, i) => yes(run.state[i] === JOB) },
+  { key: 'offer', kind: 'share', label: 'At least one funded offer', of: (run, i) => yes(run.offers[i] > 0) },
+  { key: 'internship', kind: 'share', label: 'Got an internship', of: (run, i) => run.internship[i] },
+  { key: 'belowZero', kind: 'share', worse: true, label: 'Savings drop below zero at some point', of: (run, i) => yes(run.lowest[i] < 0) },
+  { key: 'savings', kind: 'amount', unit: 'million', digits: 1, label: 'Savings at the end of August 2028', of: (run, i) => run.savings[i * MONTHS + 19] },
+  { key: 'income', kind: 'amount', unit: 'million a month', digits: 1, label: 'Own income in 2027', of: income2027 },
+  { key: 'grade', kind: 'amount', unit: 'out of 10', digits: 2, label: 'Final grade average', of: (run, i) => run.average[i * MONTHS + MONTHS - 1] },
+];
+
+function valuesOf(outcome, run) {
+  const values = new Float64Array(run.versions);
+  for (let i = 0; i < run.versions; i++) values[i] = outcome.of(run, i);
+  return values;
+}
+
+function meanOf(values) {
+  let sum = 0;
+  for (const v of values) sum += v;
+  return sum / values.length;
+}
+
+// b minus a, version by version. The margin is 99% of the chance error left in the mean difference.
+function difference(a, b) {
+  const n = a.length;
+  let sum = 0, squares = 0, more = 0, fewer = 0;
+  for (let i = 0; i < n; i++) { const d = b[i] - a[i]; sum += d; if (d > 1e-9) more++; else if (d < -1e-9) fewer++; }
+  const mean = sum / n;
+  for (let i = 0; i < n; i++) squares += (b[i] - a[i] - mean) ** 2;
+  const margin = 2.576 * Math.sqrt(squares / (n - 1) / n);
+  return { mean, margin, clear: Math.abs(mean) > margin + 1e-9, more: more / n, fewer: fewer / n };
+}
+
+const plus = (x, digits) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${short(Math.abs(x), digits)}`;
+
+// The difference in words, and in how many of 100 versions the change alters the result.
+function tellDifference(outcome, d) {
+  const share = outcome.kind === 'share', digits = share ? 1 : outcome.digits, scale = share ? 100 : 1, least = 0.5 * 10 ** -digits;
+  if (d.more + d.fewer === 0) return { text: 'the same', versions: null };
+  const text = !d.clear ? 'no clear difference' : Math.abs(d.mean * scale) < least ? `less than ${short(least * 2, digits)} apart` : `${plus(d.mean * scale, digits)} ± ${short(Math.max(d.margin * scale, least * 2), digits)}`;
+  return { text, versions: share ? `new in ${outOf100(d.more)}, gone in ${outOf100(d.fewer)}` : `higher in ${outOf100(d.more)}, lower in ${outOf100(d.fewer)}` };
+}
+
+// `apply` is the one change that is not an input: 'none' or 'all' of the programmes on the list.
+function withChanges(inputs, { apply, ...changes }) {
+  const plan = structuredClone({ ...inputs, ...changes });
+  if (apply) for (const p of plan.programmes) p.apply = apply === 'all';
+  return plan;
+}
+
+// src/rank.js
+// What matters most: one input is moved at a time, everything else and the luck stay the same.
+
+
+
+
+
+// The two ends of every move, as complete input sets. An end equal to the inputs in use has same: true.
+function moves(inputs) {
+  const list = [], here = (text) => ({ text, inputs, same: true });
+  const to = (id, value, text) => ({ text, inputs: withChanges(inputs, { [id]: value }) });
+  for (const input of INPUTS) {
+    const { id, label, unit = '' } = input, v = inputs[id], add = (group, low, high, key = id) => list.push({ key, id, group, label, unit, low, high });
+    if (input.kind === 'range' && v.high > v.low) {
+      const all = (x) => to(id, { low: x, likely: x, high: x }, String(x));
+      add('unknown', all(v.low), all(v.high));
+    }
+    if (input.kind === 'programmes' && v.length) {
+      if (v.some((p) => p.apply && p.chance.high > p.chance.low)) {
+        const all = (end) => to(id, v.map((p) => ({ ...p, chance: { low: p.chance[end], likely: p.chance[end], high: p.chance[end] } })), `all ${end}est`);
+        list.push({ key: 'programmes:chance', id, group: 'unknown', label: 'Chances at the programmes you apply to', unit: '', low: all('low'), high: all('high') });
+      }
+      const ticked = v.filter((p) => p.apply).length;
+      list.push({ key: 'programmes:apply', id, group: 'choice', label: 'Programmes you apply to', unit: '', low: ticked ? { text: 'none', inputs: withChanges(inputs, { apply: 'none' }) } : here('none'),
+        high: ticked < v.length ? { text: `all ${v.length}`, inputs: withChanges(inputs, { apply: 'all' }) } : here(`all ${v.length}`) });
+    }
+    if (input.role !== 'choice') continue;
+    if (input.kind === 'pick') {
+      const now = input.options.find(([k]) => k === v);
+      for (const [k, text] of input.options) if (k !== v) add('choice', here(now[1]), to(id, k, text), `${id}:${k}`);
+    } else if (input.nudge) {
+      const month = input.kind === 'month', at = month ? monthIndex(v) : v;
+      const end = (x) => (x === at ? here(month ? monthLabel(x) : String(x)) : to(id, month ? monthText(x) : x, month ? monthLabel(x) : String(x)));
+      add('choice', end(Math.max(input.min, at - input.nudge)), end(Math.min(input.max, at + input.nudge)));
+    }
+  }
+  return list;
+}
+
+// Works in slices: call step(n) until it returns true. rows holds every finished move.
+function ranker(inputs, { versions = 4000, seed = 1 } = {}) {
+  const list = moves(inputs), jobs = [{ inputs }], rows = [];
+  for (const move of list) for (const end of ['low', 'high']) if (!move[end].same) jobs.push({ inputs: move[end].inputs, move, end });
+  const measured = (run) => Object.fromEntries(OUTCOMES.map((o) => [o.key, valuesOf(o, run)]));
+  const r = { rows, done: 0, total: jobs.length * versions, step };
+  let base = null, half = {}, at = 0, sim = null, run = null, filled = 0;
+
+  function finishMove(move) {
+    const low = half.low ?? base, high = half.high ?? base, results = {};
+    for (const { key } of OUTCOMES) {
+      results[key] = { low: meanOf(low[key]), high: meanOf(high[key]), base: meanOf(base[key]),
+        clear: [[low, high], [low, base], [base, high]].some(([a, b]) => difference(a[key], b[key]).clear) };
+    }
+    rows.push({ key: move.key, id: move.id, group: move.group, label: move.label, unit: move.unit, lowText: move.low.text, highText: move.high.text, results });
+    half = {};
+  }
+
+  function step(count) {
+    let left = count;
+    while (left > 0 && at < jobs.length) {
+      const job = jobs[at];
+      if (!sim) { sim = compile(job.inputs, seed); run = emptyRun(versions); filled = 0; }
+      const to = Math.min(versions, filled + left);
+      fillRun(run, sim, filled, to);
+      left -= to - filled; r.done += to - filled; filled = to;
+      if (filled < versions) break;
+      if (job.move) half[job.end] = measured(run); else base = measured(run);
+      sim = null; at++;
+      if (job.move && jobs[at]?.move !== job.move) finishMove(job.move);
+    }
+    return at >= jobs.length;
+  }
+  return r;
+}
+
+const travel = ({ low, high, base }) => Math.max(low, high, base) - Math.min(low, high, base);
+
+function ordered(rows, outcome, group) {
+  return rows.filter((r) => r.group === group).sort((a, b) => travel(b.results[outcome]) - travel(a.results[outcome]));
+}
+
+// src/record.js
+// Forecasts kept with their date, what really happened, and how the two compare.
+
+
+
+
+const RECORD_FORMAT = 'future-simulator-record';
+const RECORD_VERSION = 1;
+const LEVELS = Array.from({ length: 19 }, (_, k) => (k + 1) / 20);
+const MEASURES = [
+  { key: 'savings', label: 'Savings at the end of the month', unit: 'million', digits: 1, min: -100000, max: 100000 },
+  { key: 'income', label: 'Own income in the month', unit: 'million', digits: 1, min: 0, max: 100000 },
+  { key: 'average', label: 'Grade average', unit: 'out of 10', digits: 2, min: 0, max: 10 },
+];
+const EVENTS = [
+  { key: 'internship', label: 'Get an internship' }, { key: 'offer', label: 'Get at least one funded offer' },
+  { key: 'job', label: 'Get a graduate job offer by December 2028' }, { key: 'abroad', label: "Leave for a funded master's by December 2028" },
+];
+const LOW80 = 1, MIDDLE = 9, HIGH80 = 17; // places of 10%, 50% and 90% in LEVELS
+const MOST_FORECASTS = 60;
+
+const emptyRecord = () => ({ forecasts: [], happened: { months: {}, events: {} } });
+
+function makeForecast({ id, name, made, model, seed, run, inputs }) {
+  const n = run.versions, monthly = {}, share = (f) => { let c = 0; for (let i = 0; i < n; i++) if (f(i)) c++; return c / n; };
+  for (const { key } of MEASURES) {
+    monthly[key] = Array.from({ length: MONTHS }, (_, m) => {
+      const x = new Float64Array(n);
+      for (let i = 0; i < n; i++) x[i] = run[key][i * MONTHS + m];
+      x.sort();
+      return LEVELS.map((p) => +quantile(x, p).toFixed(4));
+    });
+  }
+  return { id, name, made, model, seed, versions: n, inputs: structuredClone(inputs), monthly,
+    events: { internship: share((i) => run.internship[i]), offer: share((i) => run.offers[i] > 0), job: share((i) => run.jobOffer[i] >= 0), abroad: share((i) => run.state[i] === 1) } };
+}
+
+// Average pinball loss, doubled: the plain distance when all points are the same number.
+function miss(points, truth) {
+  return LEVELS.reduce((sum, p, k) => sum + 2 * ((truth < points[k] ? p - 1 : p) * (truth - points[k])), 0) / LEVELS.length;
+}
+
+const average = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
+const madeMonth = (forecast) => monthIndex(forecast.made.slice(0, 7));
+
+// Only what became known after month `after` counts. By default that is the month the forecast was made.
+function scoreForecast(forecast, happened, after = madeMonth(forecast)) {
+  const measures = {};
+  for (const { key } of MEASURES) {
+    const months = Object.keys(happened.months).map((t) => ({ month: monthIndex(t), truth: happened.months[t][key] }))
+      .filter((x) => x.truth !== undefined && x.month > after).sort((a, b) => a.month - b.month)
+      .map((x) => {
+        const points = forecast.monthly[key][x.month];
+        return { ...x, low: points[LOW80], middle: points[MIDDLE], high: points[HIGH80], inside: x.truth >= points[LOW80] && x.truth <= points[HIGH80], miss: miss(points, x.truth) };
+      });
+    measures[key] = { months, inside80: months.filter((m) => m.inside).length, bias: average(months.map((m) => m.middle - m.truth)), miss: average(months.map((m) => m.miss)) };
+  }
+  const events = EVENTS.flatMap(({ key }) => {
+    const e = happened.events[key];
+    if (!e || monthIndex(e.month) <= after) return [];
+    const share = forecast.events[key];
+    return [{ key, share, answer: e.answer, score: (share - (e.answer ? 1 : 0)) ** 2 }];
+  });
+  return { measures, events, brier: average(events.map((e) => e.score)) };
+}
+
+// --- Files -------------------------------------------------------------------------
+
+function realDate(text) {
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const d = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === text;
+}
+
+function forecastProblem(f) {
+  if (!isObject(f) || typeof f.id !== 'string' || !/^[\w-]{1,40}$/.test(f.id)) return 'it has no id';
+  if (typeof f.name !== 'string' || f.name.length > 80) return 'its name is missing or too long';
+  if (!realDate(f.made)) return 'its date is not a real date';
+  if (typeof f.model !== 'string' || !Number.isInteger(f.seed) || !(Number.isInteger(f.versions) && f.versions > 0) || !isObject(f.inputs)) return 'it is incomplete';
+  const spread = (points) => Array.isArray(points) && points.length === LEVELS.length && points.every((x, k) => isNumber(x) && (k === 0 || x >= points[k - 1]));
+  for (const { key } of MEASURES) { const m = f.monthly?.[key]; if (!Array.isArray(m) || m.length !== MONTHS || !m.every(spread)) return `its ${key} figures are damaged`; }
+  for (const { key } of EVENTS) { const x = f.events?.[key]; if (!isNumber(x) || x < 0 || x > 1) return 'its shares are damaged'; }
+  return null;
+}
+
+const inYears = (text) => { const m = monthIndex(text); return m >= 0 && m < MONTHS; };
+
+function truthProblem(measure, x) {
+  if (!isNumber(x)) return 'Needs a number, such as 7.5.';
+  return x < measure.min || x > measure.max ? `Has to be between ${measure.min} and ${measure.max}.` : null;
+}
+
+const writeRecord = (record) => JSON.stringify({ format: RECORD_FORMAT, version: RECORD_VERSION, ...record }, null, 1) + '\n';
+
+// Lays the file over the record in use: months, answers and forecasts it lacks stay.
+function parseRecord(text, current) {
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error('This is not a readable JSON file.'); }
+  if (!isObject(data) || data.format !== RECORD_FORMAT) throw new Error('This is not a record file of the Future Simulator.');
+  if (!(data.version <= RECORD_VERSION)) throw new Error('This file was made by a newer Future Simulator. Use that version to open it.');
+  const record = structuredClone(current), notes = [], named = (x) => `"${String(x).slice(0, 60)}"`;
+  for (const f of Array.isArray(data.forecasts) ? data.forecasts : []) {
+    const problem = forecastProblem(f);
+    if (problem) { notes.push(`The forecast ${named(f?.name ?? '')} was skipped: ${problem}.`); continue; }
+    const pick = (list, from) => Object.fromEntries(list.map(({ key }) => [key, structuredClone(from[key])]));
+    const kept = { id: f.id, name: f.name, made: f.made, model: f.model.slice(0, 20), seed: f.seed, versions: f.versions, inputs: structuredClone(f.inputs), monthly: pick(MEASURES, f.monthly), events: pick(EVENTS, f.events) };
+    const at = record.forecasts.findIndex((x) => x.id === f.id);
+    if (at >= 0) record.forecasts[at] = kept;
+    else if (record.forecasts.length < MOST_FORECASTS) record.forecasts.push(kept);
+    else notes.push(`The forecast ${named(f.name)} was skipped: ${MOST_FORECASTS} are the most this page keeps.`);
+  }
+  const happened = isObject(data.happened) ? data.happened : {};
+  for (const [month, values] of Object.entries(isObject(happened.months) ? happened.months : {})) {
+    if (!inYears(month) || !isObject(values)) { notes.push(`${named(month)} is not a month of 2027 or 2028. Skipped.`); continue; }
+    for (const [key, x] of Object.entries(values)) {
+      const measure = MEASURES.find((q) => q.key === key), problem = measure ? truthProblem(measure, x) : 'This version does not know it.';
+      if (problem) notes.push(`${named(key)} for ${month} was skipped. ${problem}`);
+      else (record.happened.months[month] ??= {})[key] = x;
+    }
+  }
+  for (const [key, e] of Object.entries(isObject(happened.events) ? happened.events : {})) {
+    if (!EVENTS.some((q) => q.key === key) || !isObject(e) || typeof e.answer !== 'boolean' || !inYears(e.month)) { notes.push(`The answer to ${named(key)} was skipped: it needs true or false and the month it was known.`); continue; }
+    record.happened.events[key] = { answer: e.answer, month: e.month };
+  }
+  return { record, notes };
+}
+
+// src/note.js
+// One dated Markdown note with the results, the plans and every assumption behind them. It is text only:
+// the page offers it as a download, and where it goes is up to the reader.
+
+
+
+
+
+
+
+
+
+const noteName = (day) => `Future simulator ${day}.md`;
+const dayText = (day) => `${+day.slice(8)} ${new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`;
+
+// Typed names stay plain words: no link, tag, comment, formula, web address or extra table cell can come out of them.
+const plainText = (text) => String(text).replace(/\s+/g, ' ').replace(/[\p{Cc}\p{Bidi_Control}]/gu, '').trim()
+  .replace(/[\\|[\]#`*_<>$~^]|%(?=%)|(?<=%)%|=(?==)|(?<==)=/g, '\\$&').replace(/:(?=\/\/)/g, '\\:').replace(/\bwww\./gi, (w) => `${w.slice(0, 3)}\\.`);
+
+const row = (cells) => `| ${cells.join(' | ')} |`;
+const table = (head, rows, words = 1) => [row(head), row(head.map((_, k) => (k < words ? '---' : '---:'))), ...rows.map(row)].join('\n'); // the first columns hold words
+const range = (v) => (v.low === v.likely && v.likely === v.high ? String(v.low) : `${v.low} / ${v.likely} / ${v.high}`);
+const sayResult = (outcome, x) => (outcome.kind === 'share' ? outOf100(x) : short(x, outcome.digits));
+
+function valueText(input, v) {
+  switch (input.kind) {
+    case 'range': return `${range(v)}${input.unit ? ` ${input.unit}` : ''}`;
+    case 'month': return longMonth(monthIndex(v));
+    case 'pick': return input.options.find(([k]) => k === v)[1];
+    case 'terms': return v.map((t) => `${t.name}: ${longMonth(monthIndex(t.start))} to ${longMonth(monthIndex(t.end))}, ${t.credits} credits`).join('; ') || 'none';
+    case 'programmes': return `${v.filter((p) => p.apply).length} of ${v.length} ticked`;
+    default: return `${v}${input.unit ? ` ${input.unit}` : ''}`;
+  }
+}
+
+function whose(yours) {
+  const left = INPUTS.filter((i) => !yours.has(i.id)), n = (status) => left.filter((i) => i.status === status).length, mine = INPUTS.length - left.length;
+  if (!left.length) return `All ${INPUTS.length} inputs were set or confirmed.`;
+  const others = `${n('example')} still belong to a made-up student, ${n('guess')} are guesses and ${n('sourced')} come from a published figure`;
+  return mine ? `${mine} of ${INPUTS.length} inputs were set or confirmed. Of the others, ${others}.`
+    : `None of the ${INPUTS.length} inputs has been set or confirmed. ${others[0].toUpperCase()}${others.slice(1)}, so these results describe that made-up student.`;
+}
+
+function changeText(id, value, inputs) {
+  if (id === 'apply') return `Programmes you apply to → ${value === 'all' ? 'all on the list' : 'none of them'}`;
+  const input = BY_ID[id], unit = input.unit ? ` ${input.unit}` : '', bare = (v) => valueText({ ...input, unit: '' }, v);
+  return `${input.label} ${bare(inputs[id])} → ${bare(value)}${unit}`;
+}
+
+function plansPart({ plans, inputs, run }) {
+  const base = OUTCOMES.map((o) => valuesOf(o, run));
+  return ['## Plans side by side',
+    'Every plan was played with the same luck as the inputs, so the difference in brackets comes from the change. The ± covers chance only (99%).',
+    plans.map((p) => `- **${plainText(p.name)}**: ${Object.entries(p.changes).map(([id, v]) => plainText(changeText(id, v, inputs))).join('; ') || 'nothing changed'}`).join('\n'),
+    table(['Result', 'Your inputs', ...plans.map((p) => plainText(p.name))], OUTCOMES.map((o, k) => [`${o.label}, ${o.kind === 'share' ? 'out of 100' : o.unit}`, sayResult(o, meanOf(base[k])),
+      ...plans.map((p) => { const x = valuesOf(o, p.run); return `${sayResult(o, meanOf(x))} (${tellDifference(o, difference(base[k], x)).text})`; })]))];
+}
+
+function rankPart({ rank }) {
+  const parts = ['## What matters most', 'One input moved at a time, everything else and the luck left alone. Unknowns go from the lowest to the highest value of their range, choices one step down and one step up.'];
+  for (const key of ['abroad', 'job', 'savings', 'income']) {
+    const outcome = OUTCOMES.find((o) => o.key === key);
+    const lines = [['unknown', 'Not known'], ['choice', 'A choice']].flatMap(([group, title]) => ordered(rank, key, group).filter((r) => r.results[key].clear).slice(0, 3).map((r) => [title, plainText(r.label),
+      `${plainText(r.lowText)} → ${plainText(r.highText)}${r.unit ? ` ${r.unit}` : ''}`, `${sayResult(outcome, r.results[key].low)} → ${sayResult(outcome, r.results[key].high)}`]));
+    parts.push(`### ${outcome.label}`, lines.length ? table(['Kind', 'Input', 'Moved', outcome.kind === 'share' ? 'Out of 100' : `In ${outcome.unit}`], lines, 3) : 'Nothing clearly moves this result.');
+  }
+  return parts;
+}
+
+function forecastsPart({ record }) {
+  return ['## Forecasts kept', 'Months count from the one after the forecast was made. A good forecast has about 8 in 10 months inside its band. For the yes-or-no questions 0 is best, and saying 50 out of 100 to everything scores 0.25.',
+    table(['Forecast', 'Made', ...MEASURES.map((q) => `${{ savings: 'Savings', income: 'Own income', average: 'Grade average' }[q.key]} inside its band`), 'Yes-or-no score'], record.forecasts.map((f) => {
+      const s = scoreForecast(f, record.happened), inside = (q) => (s.measures[q.key].months.length ? `${s.measures[q.key].inside80} of ${s.measures[q.key].months.length}` : 'none yet');
+      return [plainText(f.name), dayText(f.made), ...MEASURES.map(inside), s.events.length ? `${short(s.brier, 2)} (${s.events.length} known)` : 'none yet'];
+    }), 2)];
+}
+
+function makeNote(d) {
+  const { day, model, seed, inputs, run, s, plans, rank, record } = d, yours = new Set(d.yours), n = s.versions;
+  const spread = (key, m) => { const f = s.fans[key][m], digits = key === 'average' ? 2 : 1; return `${short(f.p10, digits)} / ${short(f.p50, digits)} / ${short(f.p90, digits)}`; };
+  const ticked = inputs.programmes.filter((p) => p.apply), basis = { example: 'Example', guess: 'Guess', sourced: 'Has a source' };
+  const parts = [`---\ntags: [future-simulator]\ncreated: ${day}\nupdated: ${day}\n---`, `# Future simulator, ${dayText(day)}`,
+    `**This is not a prediction.** It is what the inputs at the end of this note imply when 2027 and 2028 are played ${n.toLocaleString('en')} times. "Out of 100" means out of 100 played versions.`,
+    whose(yours),
+    '## December 2028', table(['Ending', 'Out of 100'], s.endings.map((e) => [e.label, outOf100(e.count / n)])),
+    '## Goals and risks', table(['Result', 'Out of 100'], mainResults(s, inputs).map((r) => [plainText(r.label), outOf100(r.share)])),
+    '## Over time', 'Low / middle / high: 1 in 10 versions lies below the low value, half below the middle one, and 1 in 10 above the high one. Money is in million VND. Own income leaves out family support.',
+    table(['End of', 'Savings', 'Own income that month', 'Grade average'], Array.from({ length: MONTHS / 3 }, (_, k) => 3 * k + 2).map((m) => [longMonth(m), spread('savings', m), spread('income', m), spread('average', m)])),
+    ...(plans.length ? plansPart(d) : []),
+    ...(rank ? rankPart(d) : []),
+    ...(ticked.length ? ["## Master's programmes", 'The chances are guesses unless you found better ones. No official acceptance rate was found for the programmes that came with the page.',
+      table(['Programme', 'Chance of a funded place, % (lowest / likely / highest)', 'Applied, out of 100', 'Funded offer, out of 100'], ticked.map((p) => { const x = s.programmes.find((q) => q.id === p.id); return [plainText(p.name), range(p.chance), outOf100(x.applied / n), outOf100(x.offers / n)]; }))] : []),
+    ...(record.forecasts.length ? forecastsPart(d) : []),
+    '## Inputs used', `Three numbers are the lowest, the most likely and the highest value.${INPUTS.every((i) => yours.has(i.id)) ? '' : ' "Example" belongs to a made-up student, and "Guess" means that nobody we found has measured it.'}`,
+    table(['Input', 'Value', 'Basis'], INPUTS.map((i) => [plainText(i.label), plainText(valueText(i, inputs[i.id])), yours.has(i.id) ? 'Yours' : basis[i.status]]), 3),
+    `Made with Future Simulator ${model}, seed ${seed}. The page cannot read this note. To go on from here later, press "Save inputs" as well and load that file.`];
+  return parts.join('\n\n') + '\n';
+}
+
+// src/money.js
+// Reads money-summary.json, a small file that a money tracker can write, and turns past spending into a living cost.
+
+
+const LEAST = 3, MOST = 12; // whole months
+const isMoneyFile = (text) => /"format"\s*:\s*"money-summary"/.test(text);
+const monthName = (t) => new Date(`${t}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+function readMoney(text) {
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error('This is not a readable JSON file.'); }
+  if (!(data.version <= 1)) throw new Error('This money file was made by a newer program than this page knows.');
+  if (data.currency !== 'VND') throw new Error('The page counts in VND, and this money file does not.');
+  const made = new Date(`${data.generated}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data.generated) || Number.isNaN(made.getTime())) throw new Error('The money file has no date, so the month that is still running cannot be told apart.');
+  const nextDay = new Date(made.getTime() + 864e5).toISOString().slice(0, 7); // months before this one are over
+  const months = (Array.isArray(data.months) ? data.months : []).filter((m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m?.month) && m.month < nextDay && Number.isFinite(m.spending) && m.spending > 0)
+    .sort((a, b) => (a.month < b.month ? -1 : 1)).slice(-MOST);
+  const twice = months.find((m, k) => m.month === months[k + 1]?.month);
+  if (twice) throw new Error(`It holds ${monthName(twice.month)} twice.`);
+  if (months.length < LEAST) throw new Error(`Living cost needs at least ${LEAST} whole months with spending, and this file has ${months.length}.`);
+  const million = months.map((m) => m.spending / 1e6).sort((a, b) => a - b), n = million.length, round = (x) => Math.round(x * 10) / 10;
+  const living = { low: round(million[0]), likely: round((million[(n - 1) >> 1] + million[n >> 1]) / 2), high: round(million[n - 1]) }, most = BY_ID['money.living'].max;
+  if (living.high > most) throw new Error(`One month has more than ${most} million of spending, which this page cannot take.`);
+  return { living, text: [`Living cost is now ${living.low} / ${living.likely} / ${living.high} million: the lowest, middle and highest of ${n} whole months from ${monthName(months[0].month)} to ${monthName(months[n - 1].month)}.`,
+    'Lower it if that spending holds tuition or a large one-off, because the page adds those separately.',
+    'The income in the file was not used: it does not say what came from your family.'].join('\n') };
+}
+
+// page/charts.js
+// Small SVG charts: a fan over months, a line, columns, and a stacked bar. All text goes in as text, never as HTML.
+
+
+
+const SVG = 'http://www.w3.org/2000/svg';
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') node.className = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (k in node && k !== 'list' && typeof v !== 'string') node[k] = v;
+    else node.setAttribute(k, v === true ? '' : v);
+  }
+  node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+  return node;
+}
+
+function draw(parent, tag, attrs, text) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text != null) node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+const tip = () => document.getElementById('tip');
+function showTip(x, y, title, rows) {
+  const t = tip();
+  t.replaceChildren(el('div', {}, title), ...rows.map(([value, label, color]) => el('div', {}, color ? el('span', { class: 'key line', style: `background:${color}` }) : null, el('b', {}, value), el('span', {}, label))));
+  t.hidden = false;
+  const w = t.offsetWidth, h = t.offsetHeight;
+  t.style.left = `${Math.max(6, x + 14 + w > innerWidth ? x - w - 14 : x + 14)}px`;
+  t.style.top = `${Math.max(6, Math.min(y - h / 2, innerHeight - h - 6))}px`;
+}
+const hideTip = () => { tip().hidden = true; };
+
+function niceTicks(low, high, wanted = 4) {
+  const raw = (high - low) / wanted || 1, power = 10 ** Math.floor(Math.log10(raw)), lead = raw / power;
+  const step = (lead <= 1 ? 1 : lead <= 2 ? 2 : lead <= 5 ? 5 : 10) * power, out = [];
+  for (let k = Math.floor(low / step + 1e-9); k * step < high + step - 1e-9; k++) out.push(+(k * step).toFixed(10));
+  return out.length > 1 ? out : [out[0], out[0] + step];
+}
+
+// Common frame: draws the axes, then redraws whenever the width changes.
+function frame(card, { height = 210, low, high, format, label, paint }) {
+  const box = el('div', { style: `min-height:${height}px` }), ticks = niceTicks(low, high), y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  const render = () => {
+    const width = Math.max(260, box.clientWidth), m = { left: 46, right: 12, top: 16, bottom: 24 };
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`); svg.setAttribute('height', height);
+    svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label);
+    const y = (v) => m.top + (height - m.top - m.bottom) * (1 - (v - y0) / (y1 - y0));
+    for (const t of ticks) {
+      draw(svg, 'line', { x1: m.left, x2: width - m.right, y1: y(t), y2: y(t), stroke: t === 0 || t === y0 ? 'var(--axis)' : 'var(--grid)' });
+      draw(svg, 'text', { x: m.left - 7, y: y(t) + 4, 'text-anchor': 'end' }, format(t));
+    }
+    paint(svg, { width, height, m, y, y0, y1 });
+    box.replaceChildren(svg);
+  };
+  card.append(box);
+  let last = 0;
+  new ResizeObserver(() => { if (box.clientWidth !== last) { last = box.clientWidth; render(); } }).observe(box);
+  return box;
+}
+
+function monthAxis(svg, { width, height, m }, x) {
+  const every = width < 440 ? 12 : width < 560 ? 6 : 3;
+  for (let k = 0; k < MONTHS; k += every) draw(svg, 'text', { x: x(k), y: height - 6, 'text-anchor': k ? 'middle' : 'start' }, k % 12 ? monthLabel(k).slice(0, 3) : monthLabel(k));
+}
+
+function goalLine(svg, { width, m, y }, goal, format) {
+  const gy = y(goal);
+  draw(svg, 'line', { x1: m.left, x2: width - m.right, y1: gy, y2: gy, stroke: 'var(--ink2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' });
+  draw(svg, 'text', { x: m.left + 4, y: gy - 5, class: 'goal' }, `Your goal ${format(goal)}`);
+}
+
+function crosshair(svg, { width, height, m }, x, step, tell) {
+  const line = draw(svg, 'line', { y1: m.top, y2: height - m.bottom, stroke: 'var(--ink2)', visibility: 'hidden' });
+  const hit = draw(svg, 'rect', { x: m.left, y: 0, width: width - m.left - m.right, height, fill: 'transparent', tabindex: 0, 'aria-label': 'Arrow keys read the months one by one' });
+  let k = 0;
+  const go = (month) => {
+    k = Math.min(MONTHS - 1, Math.max(0, month));
+    line.setAttribute('x1', x(k)); line.setAttribute('x2', x(k)); line.setAttribute('visibility', 'visible');
+    const r = svg.getBoundingClientRect();
+    showTip(r.left + (x(k) * r.width) / width, r.top + r.height / 2, monthLabel(k), tell(k));
+  };
+  const leave = () => { line.setAttribute('visibility', 'hidden'); hideTip(); };
+  hit.addEventListener('pointermove', (e) => { const r = svg.getBoundingClientRect(); go(Math.round((((e.clientX - r.left) * width) / r.width - m.left) / step)); });
+  hit.addEventListener('pointerleave', leave);
+  hit.addEventListener('focus', () => go(k));
+  hit.addEventListener('blur', leave);
+  hit.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); go(k + d); } });
+}
+
+function tableView(heads, rows) {
+  return el('details', { class: 'table' }, el('summary', {}, 'Show as a table'), el('div', { class: 'scroll' }, el('table', {},
+    el('thead', {}, el('tr', {}, heads.map((h, k) => el('th', { class: k ? 'n' : '' }, h)))),
+    el('tbody', {}, rows.map((r) => el('tr', {}, r.map((c, k) => el('td', { class: k ? 'n' : '' }, c))))))));
+}
+
+const LEGEND = [['Middle version', 'line', 1], ['5 in 10 versions', '', 0.42], ['8 in 10 versions', '', 0.18]];
+
+// truths: what really happened, by month number.
+function fanChart(card, { rows, format, goal, truths = {}, label, color = 'var(--s1)' }) {
+  const known = Object.entries(truths).map(([k, v]) => [+k, v]);
+  let low = Math.min(...rows.map((r) => r.p10)), high = Math.max(...rows.map((r) => r.p90));
+  for (const v of [...(goal != null ? [goal] : []), ...known.map(([, x]) => x)]) { low = Math.min(low, v); high = Math.max(high, v); }
+  card.append(el('div', { class: 'legend' }, LEGEND.map(([t, kind, o]) => el('span', {}, el('span', { class: `key ${kind}`, style: `background:${color};opacity:${o}` }), t)), known.length ? el('span', {}, el('span', { class: 'key dot' }), 'What happened') : null));
+  frame(card, { low, high, format, label, paint(svg, f) {
+    const step = (f.width - f.m.left - f.m.right) / (MONTHS - 1), x = (k) => f.m.left + k * step;
+    const path = (a, b) => 'M' + rows.map((r, k) => `${x(k)},${f.y(r[a])}`).join('L') + (b ? 'L' + rows.map((r, k) => `${x(k)},${f.y(r[b])}`).reverse().join('L') + 'Z' : '');
+    draw(svg, 'path', { d: path('p10', 'p90'), fill: color, opacity: 0.18 });
+    draw(svg, 'path', { d: path('p25', 'p75'), fill: color, opacity: 0.28 });
+    if (goal != null) goalLine(svg, f, goal, format);
+    draw(svg, 'path', { d: path('p50'), fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' });
+    for (const [k, v] of known) draw(svg, 'circle', { cx: x(k), cy: f.y(v), r: 4.5, fill: 'var(--ink)', stroke: 'var(--surface)', 'stroke-width': 2 });
+    monthAxis(svg, f, x);
+    crosshair(svg, f, x, step, (k) => [...(k in truths ? [[format(truths[k]), 'what happened', 'var(--ink)']] : []), [format(rows[k].p50), 'middle', color], [`${format(rows[k].p25)} to ${format(rows[k].p75)}`, '5 in 10 versions'], [`${format(rows[k].p10)} to ${format(rows[k].p90)}`, '8 in 10 versions'], ...(goal != null ? [[format(goal), 'your goal']] : [])]);
+  } });
+  card.append(tableView(['Month', '1 in 10 below', '1 in 4 below', 'Middle', '1 in 4 above', '1 in 10 above', ...(known.length ? ['What happened'] : [])], rows.map((r, k) => [monthLabel(k), ...['p10', 'p25', 'p50', 'p75', 'p90'].map((p) => format(r[p])), ...(known.length ? [k in truths ? format(truths[k]) : ''] : [])])));
+}
+
+function lineChart(card, { values, format, label, what, color = 'var(--s1)' }) {
+  frame(card, { height: 180, low: 0, high: 1, format, label, paint(svg, f) {
+    const step = (f.width - f.m.left - f.m.right) / (MONTHS - 1), x = (k) => f.m.left + k * step;
+    draw(svg, 'path', { d: 'M' + values.map((v, k) => `${x(k)},${f.y(v)}`).join('L'), fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' });
+    monthAxis(svg, f, x);
+    crosshair(svg, f, x, step, (k) => [[format(values[k]), what, color]]);
+  } });
+  card.append(tableView(['Month', 'Out of 100'], values.map((v, k) => [monthLabel(k), format(v)])));
+}
+
+// series: [{ name, values, color }], one value a month
+function linesChart(card, { series, format, label }) {
+  const all = series.flatMap((s) => s.values);
+  card.append(el('div', { class: 'legend' }, series.map((s) => el('span', {}, el('span', { class: 'key line', style: `background:${s.color}` }), s.name))));
+  frame(card, { low: Math.min(0, ...all), high: Math.max(...all), format, label, paint(svg, f) {
+    const step = (f.width - f.m.left - f.m.right) / (MONTHS - 1), x = (k) => f.m.left + k * step;
+    for (const s of series) draw(svg, 'path', { d: 'M' + s.values.map((v, k) => `${x(k)},${f.y(v)}`).join('L'), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' });
+    monthAxis(svg, f, x);
+    crosshair(svg, f, x, step, (k) => series.map((s) => [format(s.values[k]), s.name, s.color]));
+  } });
+  card.append(tableView(['Month', ...series.map((s) => s.name)], Array.from({ length: MONTHS }, (_, k) => [monthLabel(k), ...series.map((s) => format(s.values[k]))])));
+}
+
+// columns: [{ value, name, tick }]
+function columnChart(card, { columns, high, format, tell, label, goalAt, goalText, color = 'var(--s1)', height = 180 }) {
+  frame(card, { height, low: 0, high, format, label, paint(svg, f) {
+    const slot = (f.width - f.m.left - f.m.right) / columns.length, w = Math.max(1, Math.min(24, slot - 2));
+    columns.forEach((c, k) => {
+      const cx = f.m.left + slot * (k + 0.5), top = f.y(c.value), base = f.y(0), r = Math.min(4, w / 2, base - top);
+      if (c.value > 0) draw(svg, 'path', { d: `M${cx - w / 2},${base}V${top + r}q0,${-r} ${r},${-r}H${cx + w / 2 - r}q${r},0 ${r},${r}V${base}Z`, fill: color });
+      const hit = draw(svg, 'rect', { x: cx - slot / 2, y: f.m.top, width: slot, height: base - f.m.top, fill: 'transparent', tabindex: k ? -1 : 0, 'aria-label': `${c.name}: ${tell(c)}` });
+      const show = () => { const b = hit.getBoundingClientRect(); hit.setAttribute('fill', 'var(--ink)'); hit.setAttribute('opacity', 0.07); showTip(b.right, b.top + b.height / 2, c.name, [[tell(c), '']]); };
+      const hide = () => { hit.setAttribute('fill', 'transparent'); hideTip(); };
+      hit.addEventListener('pointerenter', show); hit.addEventListener('pointerleave', hide); hit.addEventListener('focus', show); hit.addEventListener('blur', hide);
+      hit.addEventListener('keydown', (e) => { const n = { ArrowRight: hit.nextHit, ArrowLeft: hit.previousHit }[e.key]; if (n) { e.preventDefault(); n.focus(); } });
+      const before = svg.lastHit; if (before) { before.nextHit = hit; hit.previousHit = before; } svg.lastHit = hit;
+      if (c.tick) draw(svg, 'text', { x: c.edge ? cx - slot / 2 : cx, y: f.height - 6, 'text-anchor': 'middle' }, c.tick);
+    });
+    if (goalAt != null) {
+      const gx = f.m.left + slot * goalAt, right = gx > f.width * 0.6;
+      draw(svg, 'line', { x1: gx, x2: gx, y1: 4, y2: f.y(0), stroke: 'var(--ink2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' });
+      draw(svg, 'text', { x: gx + (right ? -6 : 6), y: 12, 'text-anchor': right ? 'end' : 'start', class: 'goal' }, goalText);
+    }
+  } });
+  card.append(tableView(['', 'Out of 100'], columns.map((c) => [c.name, tell(c)])));
+}
+
+// page/shared.js
+// What every view of the page uses: the state, small texts and the fields.
+
+
+
+
+
+
+
+const examplePlans = () => [{ name: 'Example: two more students', changes: { 'plan.students': 5 } }, { name: "Example: no master's applications", changes: { apply: 'none' } }];
+const $ = (id) => document.getElementById(id);
+const app = { inputs: exampleInputs(), plans: examplePlans(), yours: new Set(), name: 'My inputs', seed: 1, versions: 10000, shown: null, job: 0, timer: 0, fresh: false, look: { state: 0, place: 0.5, run: -1 },
+  view: 'results', viewJob: 0, outcome: 'abroad', record: emptyRecord(), forecast: null };
+const MODEL_VERSION = document.querySelector('meta[name=model-version]').content;
+const localDay = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const million = (x) => `${short(x)} million`;
+const outOf = (x) => `${outOf100(x)} out of 100`;
+const card = (title, note, ...rest) => el('section', { class: 'card' }, el('h3', {}, title), note ? el('p', { class: 'quiet' }, note) : null, rest);
+
+// Long work in slices, so the page stays usable. Newer work stops older work.
+function work(tick, finish) {
+  const job = ++app.viewJob;
+  const slice = () => {
+    if (job !== app.viewJob) return;
+    const until = performance.now() + 14;
+    let ended = false;
+    while (!ended && performance.now() < until) ended = tick();
+    if (ended) finish(); else setTimeout(slice);
+  };
+  setTimeout(slice);
+}
+
+function numberField(label, value, put, wide) {
+  return el('label', {}, label, el('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', class: wide ? 'wide' : '', value: Number.isFinite(value) ? String(value) : '', oninput: (e) => put(parseNumber(e.target.value)) }));
+}
+
+function monthField(label, value, put, none, to = 35) {
+  const chosen = value ? monthIndex(value) : -1, last = Math.max(to, chosen);
+  const options = Array.from({ length: last + 1 }, (_, k) => el('option', { value: monthText(k), selected: k === chosen }, monthLabel(k)));
+  if (none) options.unshift(el('option', { value: '', selected: chosen < 0 }, none));
+  return el('label', {}, label, el('select', { onchange: (e) => put(e.target.value || null) }, options));
+}
+
+const rangeFields = (v, changed) => [['low', 'Lowest'], ['likely', 'Most likely'], ['high', 'Highest']].map(([k, t]) => numberField(t, v[k], (x) => { v[k] = x; changed(); }));
+
+
+// The fields of one input. `put` gets the new value; a range is changed in place and put again.
+function valueFields(input, v, put) {
+  const unit = input.unit ? el('span', { class: 'unit' }, input.unit) : null;
+  switch (input.kind) {
+    case 'number': case 'whole': return [numberField('Value', v, put), unit];
+    case 'range': return [rangeFields(v, () => put(v)), unit];
+    case 'month': return [monthField('Month', v, put)];
+    case 'pick': return [el('label', {}, 'Choice', el('select', { onchange: (e) => put(e.target.value) }, input.options.map(([k, t]) => el('option', { value: k, selected: k === v }, t))))];
+    default: return null;
+  }
+}
+
+// page/view-compare.js
+// Plans side by side.
+
+
+
+
+
+
+
+
+
+
+const PLAN_COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)'];
+const APPLY = { id: 'apply', kind: 'pick', label: 'Programmes you apply to', options: [['none', 'None of them'], ['all', 'All on the list']] };
+const changeable = (id) => (id === 'apply' ? APPLY : BY_ID[id]);
+
+// Waits until typing stops. The old results are marked as out of date at once. A changed input has its own
+// timer and redraws this view, plans included, so a view that is gone by then has nothing left to play.
+let timer = 0;
+function later(results, wait) {
+  const box = document.getElementById('plans-result');
+  box.classList.add('stale');
+  document.getElementById('plans-status').textContent = 'Waiting for you to finish typing';
+  results.keep();
+  clearTimeout(timer); timer = setTimeout(() => { if (box.isConnected) results.play(); }, wait);
+}
+
+function planEditor(plan, k, results, plansChanged) {
+  const box = el('div', { class: 'item plan', role: 'group', 'aria-label': `Plan ${k + 1}` });
+  const redraw = () => box.replaceWith(planEditor(plan, k, results, plansChanged));
+  const row = (id) => {
+    const input = changeable(id), error = el('p', { class: 'error', hidden: true });
+    const put = (x) => { plan.changes[id] = x; const problem = checkValue(input, x); error.textContent = problem ?? ''; error.hidden = !problem; later(results, 250); };
+    return el('div', { class: 'change' }, el('div', { class: 'head' }, el('span', {}, input.label),
+      el('button', { class: 'link', type: 'button', 'aria-label': `Remove the change to ${input.label}`, onclick: () => { delete plan.changes[id]; redraw(); results.now(); } }, 'Remove')),
+    el('div', { class: 'fields' }, valueFields(input, plan.changes[id], put)), error);
+  };
+  const free = (i) => canPlan(i) && !(i.id in plan.changes), option = (i) => el('option', { value: i.id }, i.label);
+  const group = (s) => { const list = INPUTS.filter((i) => i.section === s.id && free(i)).map(option); if (s.id === 'masters' && !('apply' in plan.changes)) list.unshift(option(APPLY)); return el('optgroup', { label: s.title }, list); };
+  box.append(el('div', { class: 'head' },
+    el('label', { class: 'grow' }, el('span', { class: 'key', style: `background:${PLAN_COLORS[k + 1]}` }), el('span', { class: 'sr' }, `Name of plan ${k + 1}`), el('input', { type: 'text', class: 'wide', maxlength: 60, value: plan.name, oninput: (e) => { plan.name = e.target.value; later(results, 500); } })),
+    el('button', { class: 'link', type: 'button', 'aria-label': `Remove the plan ${plan.name}`, onclick: () => { app.plans.splice(k, 1); plansChanged(); } }, 'Remove plan')),
+  ...(Object.keys(plan.changes).length ? [] : [el('p', { class: 'help' }, 'Nothing changed yet, so it equals your inputs.')]),
+  ...Object.keys(plan.changes).map(row),
+  el('label', { class: 'add' }, el('span', { class: 'sr' }, `Add a change to plan ${k + 1}`), el('select', { onchange: (e) => {
+    const id = e.target.value; if (!id) return;
+    plan.changes[id] = id === 'apply' ? 'none' : structuredClone(app.inputs[id]); redraw(); results.now();
+  } }, el('option', { value: '' }, 'Add a change…'), SECTIONS.map(group))));
+  return box;
+}
+
+function cell(outcome, base, values) {
+  const mean = meanOf(values), shown = el('b', {}, outcome.kind === 'share' ? outOf100(mean) : short(mean, outcome.digits));
+  if (!base) return el('td', { class: 'n' }, shown);
+  const { text, versions } = tellDifference(outcome, difference(base, values));
+  return el('td', { class: 'n' }, shown, el('div', {}, text), versions ? el('div', { class: 'quiet' }, versions) : null);
+}
+
+function drawPlans(box, sets) {
+  const base = OUTCOMES.map((o) => valuesOf(o, sets[0].run)), series = sets.map((s) => ({ name: s.name, color: s.color, values: summarise(s.run, s.inputs).fans.savings.map((r) => r.p50) }));
+  const table = card('Side by side', 'The large figure is the share out of 100 versions, or the average. Below it: the difference from your inputs, and in how many of 100 versions the plan changes the result when the luck is exactly the same.',
+    el('div', { class: 'scroll' }, el('table', { class: 'plans' }, el('thead', {}, el('tr', {}, el('th', {}, ''), sets.map((s) => el('th', { class: 'n' }, el('span', { class: 'key', style: `background:${s.color}` }), ' ', s.name)))),
+      el('tbody', {}, OUTCOMES.map((o, k) => el('tr', {}, el('th', { scope: 'row' }, o.label, o.kind === 'share' ? null : el('div', { class: 'quiet' }, o.unit)), sets.map((s, j) => cell(o, j ? base[k] : null, j ? valuesOf(o, s.run) : base[k]))))))),
+    el('p', { class: 'quiet after' }, `The ± covers chance in playing ${sets[0].run.versions.toLocaleString('en')} versions (99%), not wrong assumptions. A plan can only show the costs you gave it: more students cost hours here, but not tiredness.`));
+  const chart = card('Savings in the middle version', 'End of each month, in million VND. Half of the versions lie above the line, half below.');
+  box.replaceChildren(table, chart);
+  linesChart(chart, { series, format: (x) => short(x), label: 'Middle savings by month for each plan' });
+}
+
+// Every plan that is valid, as a complete input set, and what has to be said about the others.
+function planSets(inputs, plans) {
+  const lines = [], sets = [], known = new Set(checkInputs(inputs).warnings);
+  plans.forEach((p, k) => {
+    const bad = Object.entries(p.changes).find(([id, v]) => checkValue(changeable(id), v)), name = p.name.trim() || `Plan ${k + 1}`;
+    if (bad) { lines.push(`${name} is not shown. ${changeable(bad[0]).label}: ${checkValue(changeable(bad[0]), bad[1])}`); return; }
+    const changed = withChanges(inputs, p.changes);
+    lines.push(...checkInputs(changed).warnings.filter((w) => !known.has(w)).map((w) => `${name}: ${w}`));
+    sets.push({ name, changes: structuredClone(p.changes), color: PLAN_COLORS[k + 1], inputs: changed });
+  });
+  return { sets, lines };
+}
+
+// Plays them in slices: each call plays 200 versions, until it returns true.
+function planPlayer(sets, versions, seed) {
+  let at = 0, sim = null, done = 0;
+  return { get now() { return sets[at]; }, step() {
+    if (at >= sets.length) return true;
+    const s = sets[at];
+    if (!sim) { sim = compile(s.inputs, seed); s.run = emptyRun(versions); done = 0; }
+    const to = Math.min(done + 200, versions); fillRun(s.run, sim, done, to); done = to;
+    if (done === versions) { sim = null; at++; }
+    return at >= sets.length;
+  } };
+}
+
+function drawCompare(out, { plansChanged, keepPlans }) {
+  const { inputs, seed, run } = app.shown, results = el('div', { id: 'plans-result' }), problems = el('div', { class: 'problems', role: 'alert', hidden: true }), status = el('p', { class: 'quiet', id: 'plans-status', role: 'status' });
+  const play = () => {
+    const { sets: others, lines } = planSets(inputs, app.plans), sets = [{ name: 'Your inputs', color: PLAN_COLORS[0], inputs, run }, ...others], player = planPlayer(others, run.versions, seed);
+    problems.replaceChildren(...lines.map((l) => el('p', {}, l))); problems.hidden = !lines.length;
+    results.classList.add('stale');
+    work(() => {
+      if (player.now) status.textContent = `Playing ${player.now.name}`;
+      return player.step();
+    }, () => { drawPlans(results, sets); results.classList.remove('stale'); status.textContent = sets.length > 1 ? 'All plans played with the same luck.' : 'Add a plan to compare.'; });
+  };
+  const changed = { play, keep: keepPlans, now: () => { clearTimeout(timer); keepPlans(); play(); } };
+  out.replaceChildren(card('Plans to compare', 'A plan is your inputs with some of them changed. Everything you do not change here follows your inputs, so correcting a fact there corrects every plan.',
+    el('div', { class: 'planlist' }, app.plans.map((p, k) => planEditor(p, k, changed, plansChanged))),
+    app.plans.length < MOST_PLANS ? el('p', { class: 'help' }, el('button', { type: 'button', onclick: () => { app.plans.push({ name: `Plan ${app.plans.length + 1}`, changes: {} }); plansChanged(); } }, 'Add a plan')) : null, status), problems, results);
+  play();
+}
+
+// page/view-rank.js
+// What matters most, for one result at a time.
+
+
+
+
+
+
+
+const RANK_VERSIONS = 4000, SHOWN = 10;
+const GROUPS = [
+  ['unknown', 'What you do not know', 'Each range set to its lowest, then to its highest. Finding out more about the top ones narrows your picture most.'],
+  ['choice', 'What you decide', 'Each choice moved one step down and one step up. The size of the step is fixed here; it is not the most you could do.'],
+];
+let last = null; // { inputs, seed, rows }: kept while only the result or the view changes
+
+function drawRows(box, goTo) {
+  const outcome = OUTCOMES.find((o) => o.key === app.outcome), share = outcome.kind === 'share', say = (x) => (share ? outOf100(x) : short(x, outcome.digits));
+  const all = last.rows.map((r) => r.results[outcome.key]), base = all[0]?.base ?? 0;
+  let low = Math.min(...all.flatMap((r) => [r.low, r.high, r.base])), high = Math.max(...all.flatMap((r) => [r.low, r.high, r.base]));
+  if (!(high > low)) { low -= 1; high += 1; }
+  const place = (x) => `${(100 * (x - low)) / (high - low)}%`;
+  const setting = (r, text) => `${text}${r.unit ? ` ${r.unit}` : ''}`;
+  box.replaceChildren(
+    el('p', {}, el('strong', {}, `${outcome.label}: ${say(base)}${share ? ' out of 100' : ` ${outcome.unit}`} with your inputs. `), 'The thin line marks that value.'),
+    el('div', { class: 'legend' }, el('span', {}, el('span', { class: 'key dot', style: 'background:var(--s1)' }), 'At the lower setting, or as it is now'), el('span', {}, el('span', { class: 'key dot', style: 'background:var(--s2)' }), 'At the higher setting, or the other option')),
+    ...GROUPS.map(([group, title, note]) => {
+      const rows = ordered(last.rows, outcome.key, group), clear = rows.filter((r) => r.results[outcome.key].clear), rest = rows.filter((r) => !r.results[outcome.key].clear);
+      return card(title, note, clear.length ? el('ol', { class: 'rank' }, clear.slice(0, SHOWN).map((r) => {
+        const x = r.results[outcome.key], ends = [x.low, x.high];
+        return el('li', { 'data-key': r.key }, el('div', { class: 'what' }, el('button', { type: 'button', class: 'link', onclick: () => goTo(r.id) }, r.label), el('div', { class: 'quiet' }, `${r.lowText} → ${setting(r, r.highText)}`)),
+          el('div', { class: 'swing', role: 'img', 'aria-label': `${say(x.low)} at ${r.lowText}, ${say(x.high)} at ${r.highText}` },
+            el('i', { class: 'now', style: `left:${place(base)}` }), el('i', { class: 'bar', style: `left:${place(Math.min(...ends))};width:${(100 * Math.abs(x.high - x.low)) / (high - low)}%` }),
+            el('i', { class: 'end', style: `left:${place(x.low)};background:var(--s1)` }), el('i', { class: 'end', style: `left:${place(x.high)};background:var(--s2)` })),
+          el('div', { class: 'num ends' }, `${say(x.low)} → ${say(x.high)}`));
+      })) : el('p', {}, 'Nothing here clearly moves this result.'),
+      rest.length ? el('p', { class: 'quiet after' }, `No clear effect on this result: ${rest.map((r) => r.label).join(', ')}.`) : null,
+      tableView(['Input', 'Lower setting', 'Result', 'Higher setting', 'Result'], rows.map((r) => [r.label, r.lowText, say(r.results[outcome.key].low), setting(r, r.highText), say(r.results[outcome.key].high)])));
+    }));
+}
+
+// The ranking of these inputs, worked out in slices, or the one that is already there.
+function rankPlayer({ inputs, seed }) {
+  if (last && last.seed === seed && last.inputs === inputs) return { share: 1, rows: last.rows, step: () => true };
+  const r = ranker(inputs, { versions: RANK_VERSIONS, seed });
+  return { rows: r.rows, get share() { return r.done / r.total; }, step() { const ended = r.step(200); if (ended) last = { inputs, seed, rows: r.rows }; return ended; } };
+}
+
+function drawRank(out, { goTo }) {
+  const { inputs, seed } = app.shown, box = el('div', { id: 'rank-result' }), status = el('p', { class: 'quiet', role: 'status' });
+  const pick = el('select', { id: 'outcome', onchange: (e) => { app.outcome = e.target.value; if (last) drawRows(box, goTo); } }, OUTCOMES.map((o) => el('option', { value: o.key, selected: o.key === app.outcome }, o.label)));
+  out.replaceChildren(card('What matters most', "One input moves at a time, with everything else and the luck left alone. Facts about you, such as your average or graduation month, are not ranked: they are neither unknown nor a choice. Inputs that only matter together can be missed.",
+    el('div', { class: 'controls', style: 'margin:8px 0 0' }, el('label', {}, 'Ranked for ', pick), status)), box);
+  const finished = () => { status.textContent = `Each setting played ${RANK_VERSIONS.toLocaleString('en')} times.`; drawRows(box, goTo); };
+  const player = rankPlayer({ inputs, seed });
+  if (player.share === 1) { finished(); return; }
+  if (last) { drawRows(box, goTo); box.classList.add('stale'); }
+  work(() => { const ended = player.step(); status.textContent = `Working: ${Math.round(100 * player.share)}%`; return ended; },
+    () => { box.classList.remove('stale'); finished(); });
+}
+
+// page/view-record.js
+// Forecasts kept with their date, and what really happened.
+
+
+
+
+
+
+
+
+
+const TITLES = { savings: 'Savings', income: 'Own income', average: 'Grade average' };
+const button = (text, onclick, more = {}) => el('button', { type: 'button', onclick, ...more }, text);
+
+function keepCard(record, change) {
+  const { inputs, seed, run } = app.shown, name = el('input', { type: 'text', class: 'wide', maxlength: 80, id: 'forecast-name', placeholder: 'What changed since the last one' });
+  const mine = app.yours.size;
+  return card('1. Keep a forecast', 'Stores today\'s date, your inputs and the spread they give. It is never recalculated, so later you can see how good it was.',
+    mine ? null : el('p', {}, el('strong', {}, 'All inputs are still examples. '), 'A forecast kept now would be about the made-up student, not about you.'),
+    el('form', { class: 'fields', onsubmit: (e) => {
+      e.preventDefault();
+      const made = localDay(), id = `f${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+      const f = makeForecast({ id, name: name.value.trim() || `Forecast of ${dayText(made)}`, made, model: MODEL_VERSION, seed, run, inputs });
+      app.forecast = id; change({ ...record, forecasts: [...record.forecasts, f] }, `Kept "${f.name}".`);
+    } }, el('label', { style: 'flex:1 1 240px' }, 'Name', name), el('button', { type: 'submit' }, 'Keep this forecast')));
+}
+
+function monthsCard(record, change) {
+  const now = monthIndex(localDay().slice(0, 7)), last = Math.min(MONTHS - 1, now), months = record.happened.months;
+  const box = card('2. Write down what happened', 'Once a month is enough. Leave out what you do not know.');
+  if (last < 0) { box.append(el('p', {}, `The first month you can fill in is ${longMonth(0)}.`)); return box; }
+  const firstEmpty = Array.from({ length: last + 1 }, (_, k) => monthText(k)).find((t) => !months[t]) ?? monthText(last);
+  const form = el('form', { class: 'fields' }), error = el('p', { class: 'error', hidden: true });
+  const fill = (month) => {
+    const values = { ...months[month] };
+    form.replaceChildren(el('label', {}, 'Month', el('select', { class: 'month', onchange: (e) => { fill(e.target.value); form.querySelector('.month').focus(); } }, Array.from({ length: last + 1 }, (_, k) => el('option', { value: monthText(k), selected: monthText(k) === month }, monthLabel(k))))),
+      ...MEASURES.map((q) => { const f = numberField(`${q.label}${q.unit === 'million' ? ', million' : ''}`, values[q.key], (x) => { values[q.key] = x; }); f.querySelector('input').addEventListener('input', (e) => { if (!e.target.value.trim()) delete values[q.key]; }); return f; }),
+      el('button', { type: 'submit' }, 'Write it down'));
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const bad = MEASURES.map((q) => (q.key in values ? [q, truthProblem(q, values[q.key])] : [q, null])).find(([, p]) => p);
+      error.hidden = !bad; error.textContent = bad ? `${bad[0].label}: ${bad[1]}` : '';
+      if (bad) return;
+      const next = { ...months }; if (Object.keys(values).length) next[month] = values; else delete next[month];
+      change({ ...record, happened: { ...record.happened, months: next } }, `Written down for ${longMonth(monthIndex(month))}.`);
+    };
+  };
+  fill(firstEmpty);
+  const filled = Object.keys(months).sort();
+  box.append(form, error, filled.length ? el('details', { class: 'table' }, el('summary', {}, `Months filled in: ${filled.length}`), el('div', { class: 'scroll' }, el('table', {},
+    el('thead', {}, el('tr', {}, el('th', {}, 'Month'), MEASURES.map((q) => el('th', { class: 'n' }, TITLES[q.key])), el('th', {}, ''))),
+    el('tbody', {}, filled.map((t) => el('tr', {}, el('td', {}, monthLabel(monthIndex(t))), MEASURES.map((q) => el('td', { class: 'n' }, months[t][q.key] === undefined ? '' : short(months[t][q.key], q.digits))),
+      el('td', {}, button('Change', () => { fill(t); form.querySelector('input').focus(); }, { class: 'link', 'aria-label': `Change ${monthLabel(monthIndex(t))}` })))))))) : null);
+  const answers = record.happened.events, answer = (key, e) => { const next = { ...answers }; if (e) next[key] = e; else delete next[key]; change({ ...record, happened: { ...record.happened, events: next } }); };
+  box.append(el('h4', {}, 'Questions with a yes or a no'), el('p', { class: 'quiet' }, 'Answer when you know for certain, with the month you found out.'), ...EVENTS.map(({ key, label }) => {
+    const e = answers[key];
+    return el('div', { class: 'fields question', 'data-key': key }, el('span', { class: 'grow' }, label),
+      el('label', {}, el('span', { class: 'sr' }, `${label}: answer`), el('select', { onchange: (x) => answer(key, x.target.value ? { answer: x.target.value === 'yes', month: e?.month ?? monthText(last) } : null) }, [['', 'Not known yet'], ['yes', 'Yes'], ['no', 'No']].map(([v, t]) => el('option', { value: v, selected: v === (e ? (e.answer ? 'yes' : 'no') : '') }, t)))),
+      e ? monthField('Known in', e.month, (m) => answer(key, { ...e, month: m }), null, last) : null);
+  }));
+  return box;
+}
+
+const reading = (q, r) => {
+  const n = r.months.length;
+  if (!n) return el('p', { class: 'quiet' }, 'Nothing to compare yet.');
+  const off = Math.abs(r.bias) < 0.5 * 10 ** -q.digits ? 'the middle was not off to one side' : `the middle was ${short(Math.abs(r.bias), q.digits)} too ${r.bias > 0 ? 'high' : 'low'} on average`;
+  return el('p', {}, el('strong', {}, `${r.inside80} of ${n} ${n === 1 ? 'month' : 'months'} inside the 8-in-10 band. `), `${off[0].toUpperCase()}${off.slice(1)}. Miss: ${short(r.miss, q.digits)}.`);
+};
+
+function scoreCards(record, forecast) {
+  const s = scoreForecast(forecast, record.happened), parts = [], from = madeMonth(forecast);
+  const counted = Math.max(0, ...MEASURES.map((q) => s.measures[q.key].months.length));
+  const intro = card(`3. How "${forecast.name}" is doing`, `Made on ${dayText(forecast.made)}. Only months after ${longMonth(Math.max(0, from))} count.`.replace(from < 0 ? /Only.*$/ : /$^/, 'Every month from January 2027 counts.'),
+    el('p', {}, counted + s.events.length === 0 ? 'Nothing to compare yet. Write down what happened above.' : 'A good forecast has about 8 in 10 months inside its band. Over many months, all of them inside means your ranges were too wide, and few inside means they were too narrow or off. The miss is close to the average distance from the truth, so lower is better.'),
+    el('p', { class: 'quiet', style: 'margin:0' }, 'Months hang together: one lucky job makes many months look good. Your two years can show that a forecast was badly off, never that it was right.'));
+  parts.push(intro);
+  if (s.events.length) {
+    intro.append(el('div', { class: 'scroll after' }, el('table', { class: 'answers' }, el('thead', {}, el('tr', {}, el('th', {}, 'Question'), el('th', { class: 'n' }, 'Forecast, out of 100'), el('th', {}, 'What happened'), el('th', { class: 'n' }, 'Score, 0 is best'))),
+      el('tbody', {}, s.events.map((e) => el('tr', {}, el('td', {}, EVENTS.find((q) => q.key === e.key).label), el('td', { class: 'n' }, outOf100(e.share)), el('td', {}, e.answer ? 'Yes' : 'No'), el('td', { class: 'n' }, short(e.score, 2))))))),
+      el('p', { class: 'quiet', style: 'margin:6px 0 0' }, `Average ${short(s.brier, 2)}. Saying 50 out of 100 to everything would score 0.25.`));
+  }
+  const pair = el('div', { class: 'pair' });
+  for (const q of MEASURES) {
+    const c = card(TITLES[q.key], `${q.label}, ${q.unit}.${q.key === 'average' ? ' It only moves when a term is marked, so the months between say little.' : ''}`, reading(q, s.measures[q.key]));
+    fanChart(c, { rows: forecast.monthly[q.key].map((p) => ({ p10: p[1], p25: p[4], p50: p[9], p75: p[14], p90: p[17] })), format: (x) => short(x, q.digits), label: `${q.label}: the kept forecast and what happened`,
+      truths: Object.fromEntries(s.measures[q.key].months.map((m) => [m.month, m.truth])) });
+    pair.append(c);
+  }
+  parts.push(pair);
+  return parts;
+}
+
+function listCard(record, forecast, api, change) {
+  const after = Math.max(...record.forecasts.map(madeMonth)), rows = record.forecasts.map((f) => ({ f, s: scoreForecast(f, record.happened, after) }));
+  const n = (s, k) => s.measures[k].months.length, fair = record.forecasts.length > 1 && rows.some((r) => MEASURES.some((q) => n(r.s, q.key)));
+  return card('Kept forecasts', fair ? `The misses use only the months after ${longMonth(Math.max(0, after))}, which all of them forecast, so they can be compared. Lower is better.` : null, el('div', { class: 'scroll' }, el('table', { class: 'forecasts' },
+    el('thead', {}, el('tr', {}, el('th', {}, 'Name'), el('th', {}, 'Made'), fair ? MEASURES.map((q) => el('th', { class: 'n' }, `${TITLES[q.key]} miss`)) : null, el('th', {}, ''))),
+    el('tbody', {}, rows.map(({ f, s }) => el('tr', { 'aria-current': f === forecast ? 'true' : null }, el('td', {}, f === forecast ? el('strong', {}, f.name) : button(f.name, () => { app.forecast = f.id; api.redraw(); }, { class: 'link' })), el('td', {}, dayText(f.made)),
+      fair ? MEASURES.map((q) => el('td', { class: 'n' }, n(s, q.key) ? short(s.measures[q.key].miss, q.digits) : '')) : null,
+      el('td', { class: 'acts' }, button('Use its inputs', () => api.useInputs(f), { class: 'link', 'aria-label': `Use the inputs of ${f.name}` }), ' ', button('Remove', () => change({ ...record, forecasts: record.forecasts.filter((x) => x !== f) }, `Removed "${f.name}".`, true), { class: 'link', 'aria-label': `Remove ${f.name}` }))))))));
+}
+
+function drawRecord(out, api) {
+  const { record } = app, redraw = () => drawRecord(out, api);
+  const change = (next, text, undo) => { api.keepRecord(next); if (text) api.tell(text, undo ? () => { api.keepRecord(record); api.tell('It is back.'); redraw(); } : null); redraw(); };
+  const forecast = record.forecasts.find((f) => f.id === app.forecast) ?? record.forecasts.at(-1);
+  out.replaceChildren(keepCard(record, change), monthsCard(record, change),
+    ...(forecast ? [...scoreCards(record, forecast), listCard(record, forecast, { ...api, redraw }, change)] : [card('3. See how good it was', 'After you have kept a forecast and written down a month, the comparison appears here.')]),
+    card('Keep this safe', 'Forecasts and what you write down live in this browser only. Clearing its data deletes them, so save a file now and then.', el('div', { class: 'controls', style: 'margin:0' }, button('Save the record', api.save, { id: 'save-record' }), button('Load a record', api.load))));
+}
+
+// page/app.js
+// The page: the form, the runs, and the results.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const KEY = 'future-simulator';
+const RECORD_KEY = 'future-simulator-record';
+
+// --- Keeping, loading and saving -------------------------------------------------
+
+function keep() {
+  try { localStorage.setItem(KEY, JSON.stringify({ file: writeFile(snapshot()), seed: app.seed, versions: app.versions })); } catch { /* private window or full: the page still works */ }
+}
+
+// While an input is half typed, the last inputs that worked are the ones worth keeping.
+function keepPlans() {
+  const typed = app.inputs;
+  if (checkInputs(typed).errors.length) app.inputs = app.shown.inputs;
+  keep(); app.inputs = typed;
+}
+
+function restore() {
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEY));
+    if (!kept) return;
+    use(parseFile(kept.file, exampleInputs(), []));
+    if (Number.isInteger(kept.seed)) app.seed = kept.seed;
+    if ([2000, 10000, 50000].includes(kept.versions)) app.versions = kept.versions;
+  } catch { /* nothing usable was kept */ }
+}
+
+function use(file) { app.inputs = file.inputs; app.yours = new Set(file.yours); app.name = file.name || app.name; if (file.plans) app.plans = file.plans; }
+
+function tell(text, undo) {
+  const box = $('message');
+  box.replaceChildren(text, ' ');
+  if (undo) box.append(el('button', { class: 'link', type: 'button', onclick: undo }, 'Undo'));
+  box.append(' ', el('button', { class: 'link', type: 'button', onclick: () => { box.hidden = true; } }, 'Close'));
+  box.hidden = false;
+}
+
+// Replaces the inputs and offers the way back.
+function swap(file, text) {
+  const before = snapshot();
+  use(file); drawForm(); schedule(0);
+  tell(text, () => { use(before); tell('Your earlier inputs are back.'); drawForm(); schedule(0); });
+}
+
+const snapshot = () => ({ inputs: structuredClone(app.inputs), yours: [...app.yours], name: app.name, plans: structuredClone(app.plans) });
+
+async function loadFile(file) {
+  try {
+    const text = await file.text();
+    if (/"format"\s*:\s*"future-simulator-record"/.test(text)) {
+      const before = app.record, { record, notes } = parseRecord(text, before);
+      keepRecord(record); setView('record');
+      tell([`Loaded ${file.name}.`, ...notes].join('\n'), () => { keepRecord(before); tell('Your earlier record is back.'); drawView(); });
+      return;
+    }
+    if (isMoneyFile(text)) {
+      const { living, text: said } = readMoney(text), now = snapshot();
+      swap({ ...now, inputs: { ...now.inputs, 'money.living': living }, yours: [...now.yours, 'money.living'] }, `Loaded ${file.name}.\n${said}`);
+      return;
+    }
+    const loaded = parseFile(text, app.inputs, [...app.yours]);
+    swap(loaded, [`Loaded ${file.name}.`, ...loaded.notes].join('\n'));
+  } catch (e) { tell(`${file.name} was not loaded. ${e.message}`); }
+}
+
+function download(text, name, type = 'application/json') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  el('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function saveFile() {
+  const { errors } = checkInputs(app.inputs);
+  if (errors.length) { tell('Not saved yet: fix the inputs marked in red first.'); return; }
+  download(writeFile(snapshot()), 'future-simulator-inputs.json');
+}
+
+// Plays the plans and the ranking next to whatever tab is open, then offers the note as a download.
+function saveNote() {
+  const button = $('note'), plans = structuredClone(app.plans), say = (share) => { $('busy').textContent = `Preparing the note: ${Math.round(100 * share)}%`; };
+  let job = 0, yours, sets, player, ranking;
+  const end = (text) => { button.disabled = false; tell(text); };
+  const slice = () => {
+    if (!job && checkInputs(app.inputs).errors.length) { end('Not saved yet: fix the inputs marked in red first.'); return; }
+    if (!job && !app.fresh) { setTimeout(slice, 30); return; } // a change is still being played
+    if (!job) { job = app.job; yours = [...app.yours]; sets = planSets(app.shown.inputs, plans); player = planPlayer(sets.sets, app.shown.run.versions, app.shown.seed); ranking = rankPlayer(app.shown); }
+    if (job !== app.job) { end('No note was saved, because an input changed while it was being prepared. Press the button again.'); return; }
+    const until = performance.now() + 14;
+    let ended = false;
+    while (!ended && performance.now() < until) ended = player.step() && ranking.step();
+    say(ranking.share);
+    if (!ended) { setTimeout(slice); return; }
+    const { inputs, seed, run, s } = app.shown, day = localDay(), name = noteName(day);
+    download(makeNote({ day, model: MODEL_VERSION, seed, inputs, yours, run, s, plans: sets.sets, rank: ranking.rows, record: app.record }), name, 'text/markdown;charset=utf-8');
+    $('busy').textContent = `${run.versions.toLocaleString('en')} versions played`;
+    end([`Saved ${name}. It is in your downloads folder. This page cannot reach your notes, so move it there yourself if you want to keep it.`, ...sets.lines].join('\n'));
+  };
+  button.disabled = true; slice();
+}
+
+function keepRecord(record) {
+  app.record = record;
+  try { localStorage.setItem(RECORD_KEY, writeRecord(record)); } catch { tell('This browser did not keep the record. Use "Save the record" before you close the page.'); }
+}
+
+function restoreRecord() {
+  try { const kept = localStorage.getItem(RECORD_KEY); app.record = kept ? parseRecord(kept, emptyRecord()).record : emptyRecord(); } catch { /* start empty */ }
+}
+
+// --- The form ----------------------------------------------------------------------
+
+const BADGE = { example: 'Example', guess: 'Guess', sourced: 'Has a source' };
+const BADGE_HELP = { example: 'Belongs to a made-up student', guess: 'Nobody we found has measured this', sourced: 'Based on a published figure, linked below', yours: 'You set or confirmed this' };
+const rowId = (id) => `in-${id.replace(/\W/g, '-')}`;
+
+function termsEditor(list, changed, redraw) {
+  const names = (t) => el('label', { style: 'flex:1 1 100%' }, 'Name', el('input', { type: 'text', class: 'wide', maxlength: 80, value: t.name, oninput: (e) => { t.name = e.target.value; changed(); } }));
+  return [...list.map((t, k) => el('div', { class: 'item' }, el('div', { class: 'fields' }, names(t),
+    monthField('First month', t.start, (x) => { t.start = x; changed(); }), monthField('Last month', t.end, (x) => { t.end = x; changed(); }), numberField('Credits', t.credits, (x) => { t.credits = x; changed(); }),
+    el('button', { class: 'link', type: 'button', 'aria-label': `Remove ${t.name}`, onclick: () => { list.splice(k, 1); changed(); redraw(); } }, 'Remove')))),
+  list.length < 8 ? el('p', { class: 'help' }, el('button', { class: 'link', type: 'button', onclick: () => {
+    const from = Math.min(34, Math.max(0, ...list.map((t) => monthIndex(t.end) + 1)));
+    list.push({ name: `Term ${list.length + 1}`, start: monthText(from), end: monthText(from), credits: 20 }); changed(); redraw();
+  } }, 'Add a term')) : null];
+}
+
+function programmesEditor(list, changed, redraw) {
+  const link = (p) => (/^https:\/\//.test(p.source) ? el('a', { href: p.source, target: '_blank', rel: 'noreferrer noopener' }, 'Its page') : null);
+  return [...list.map((p, k) => {
+    const box = el('div', { class: `item ${p.apply ? '' : 'off'}` });
+    box.append(el('label', { class: 'tick' }, el('input', { type: 'checkbox', checked: p.apply, onchange: (e) => { p.apply = e.target.checked; box.classList.toggle('off', !p.apply); changed(); } }), p.name),
+      el('div', { class: 'fields' },
+        p.id.startsWith('own-') ? el('label', { style: 'flex:1 1 100%' }, 'Name', el('input', { type: 'text', class: 'wide', maxlength: 120, value: p.name, oninput: (e) => { p.name = e.target.value; box.querySelector('.tick').lastChild.textContent = p.name; changed(); } })) : null,
+        el('span', { class: 'unit', style: 'flex:1 1 100%;padding:0' }, 'Chance of a place with funding, %'), rangeFields(p.chance, changed),
+        monthField('Closes', p.deadline, (x) => { p.deadline = x; changed(); }), monthField('Graduate by', p.graduateBy, (x) => { p.graduateBy = x; changed(); }, 'Any time'),
+        el('label', {}, 'Lowest average', el('input', { type: 'text', inputmode: 'decimal', placeholder: 'none', value: p.minGrade == null ? '' : String(p.minGrade), oninput: (e) => { p.minGrade = e.target.value.trim() ? parseNumber(e.target.value) : null; changed(); } }))),
+      el('p', { class: 'help' }, p.note, p.note ? '. ' : '', link(p), link(p) ? ' · ' : '', el('button', { class: 'link', type: 'button', 'aria-label': `Remove ${p.name}`, onclick: () => { list.splice(k, 1); changed(); redraw(); } }, 'Remove')));
+    return box;
+  }), list.length < 40 ? el('p', { class: 'help' }, el('button', { class: 'link', type: 'button', onclick: () => {
+    let n = 1; while (list.some((p) => p.id === `own-${n}`)) n++;
+    list.push({ id: `own-${n}`, name: `My programme ${n}`, apply: true, deadline: '2028-01', minGrade: null, graduateBy: null, chance: { low: 1, likely: 5, high: 15 }, note: '', source: '' }); changed(); redraw();
+  } }, 'Add a programme')) : null];
+}
+
+function drawRow(input) {
+  const id = input.id, row = el('div', { class: 'row', id: rowId(id), role: 'group', 'aria-label': input.label });
+  const badge = el('span', { class: 'badge' }), error = el('p', { class: 'error', hidden: true }), act = el('button', { class: 'link', type: 'button' });
+  const mark = () => {
+    const mine = app.yours.has(id), problem = checkValue(input, app.inputs[id]);
+    badge.textContent = mine ? 'Yours' : BADGE[input.status]; badge.title = BADGE_HELP[mine ? 'yours' : input.status]; badge.className = `badge ${mine ? 'yours' : ''}`;
+    act.textContent = mine ? 'Back to the example' : "It's right for me";
+    error.textContent = problem ?? ''; error.hidden = !problem;
+    for (const f of row.querySelectorAll('.fields input[type=text]')) if (['number', 'whole', 'range'].includes(input.kind)) f.setAttribute('aria-invalid', String(!!problem));
+  };
+  const changed = () => { app.yours.add(id); mark(); drawBasis(); drawCounts(); schedule(); };
+  const redraw = () => row.replaceWith(drawRow(input));
+  const set = (x) => { app.inputs[id] = x; changed(); };
+  const v = app.inputs[id];
+  act.addEventListener('click', () => {
+    if (app.yours.has(id)) { app.inputs[id] = structuredClone(input.value); app.yours.delete(id); redraw(); drawBasis(); drawCounts(); schedule(0); $(rowId(id)).querySelector('.act').focus(); } else changed();
+  });
+  act.classList.add('act');
+  const fields = valueFields(input, v, set);
+  row.append(el('div', { class: 'head' }, el('span', { class: 'name' }, input.label), badge));
+  if (fields) row.append(el('div', { class: 'fields' }, fields));
+  if (input.help) row.append(el('p', { class: 'help' }, input.help));
+  if (input.source) row.append(el('p', { class: 'help' }, 'Source: ', el('a', { href: input.source[1], target: '_blank', rel: 'noreferrer noopener' }, input.source[0])));
+  if (input.kind === 'terms') row.append(...termsEditor(v, changed, redraw).filter(Boolean));
+  if (input.kind === 'programmes') row.append(...programmesEditor(v, changed, redraw).filter(Boolean));
+  row.append(error, el('p', { class: 'help' }, act));
+  mark();
+  return row;
+}
+
+function drawForm() {
+  const open = new Set([...document.querySelectorAll('.group[open]')].map((g) => g.id));
+  if (!$('form').children.length) open.add('group-you');
+  $('form').replaceChildren(...SECTIONS.map((s) => el('details', { class: 'group', id: `group-${s.id}`, open: open.has(`group-${s.id}`) },
+    el('summary', {}, s.title, ' ', el('span', { class: 'quiet', id: `count-${s.id}` })),
+    el('div', { class: 'body' }, el('p', { class: 'quiet' }, s.intro), INPUTS.filter((i) => i.section === s.id).map(drawRow)))));
+  drawBasis(); drawCounts();
+}
+
+function drawCounts() {
+  for (const s of SECTIONS) { const all = INPUTS.filter((i) => i.section === s.id); $(`count-${s.id}`).textContent = `${all.filter((i) => app.yours.has(i.id)).length} of ${all.length} yours`; }
+}
+
+function goTo(id) {
+  const row = $(rowId(id));
+  row.closest('details').open = true;
+  row.scrollIntoView({ block: 'center' });
+  row.classList.add('flash'); setTimeout(() => row.classList.remove('flash'), 1600);
+  row.querySelector('input, select')?.focus({ preventScroll: true });
+}
+
+function drawBasis() {
+  const first = INPUTS.filter((i) => i.first).sort((a, b) => a.first - b.first), mine = app.yours.size;
+  $('basis').replaceChildren(
+    el('strong', {}, mine ? `${mine} of ${INPUTS.length} inputs are yours. ` : `None of the ${INPUTS.length} inputs is yours yet. `),
+    mine === INPUTS.length ? 'The results rest on numbers you set or confirmed.' : mine ? 'The rest are examples and guesses, so the results are only partly about you.' : 'The results below describe a made-up student.',
+    el('p', { class: 'quiet', style: 'margin:8px 0 0' }, 'Replace these ten first. In the example they move the results most, among the things you can look up or decide:'),
+    el('ol', {}, first.map((i) => el('li', {}, `${i.first}. `, el('button', { type: 'button', class: `link ${app.yours.has(i.id) ? 'done' : ''}`, onclick: () => goTo(i.id) }, i.label), app.yours.has(i.id) ? ' done' : ''))));
+}
+
+// --- Running ------------------------------------------------------------------------
+
+function schedule(wait = 250) {
+  clearTimeout(app.timer);
+  app.fresh = false; app.job++; app.viewJob++; // whatever is still running is out of date
+  app.timer = setTimeout(start, wait);
+}
+
+function start() {
+  const job = ++app.job, { errors, warnings } = checkInputs(app.inputs), box = $('problems');
+  box.replaceChildren(...(errors.length ? [el('p', {}, el('strong', {}, 'The results below still use your last valid inputs. Fix these:'))] : []),
+    ...errors.map((e) => el('p', {}, el('button', { type: 'button', class: 'link', onclick: () => goTo(e.id) }, e.message))), ...warnings.map((w) => el('p', {}, w)));
+  box.hidden = !errors.length && !warnings.length;
+  stale(true);
+  if (errors.length) { $('busy').textContent = ''; return; }
+  keep();
+  const inputs = structuredClone(app.inputs), seed = app.seed, sim = compile(inputs, seed), run = emptyRun(app.versions);
+  let done = 0;
+  const step = () => {
+    if (job !== app.job) return;
+    const until = performance.now() + 14;
+    while (done < run.versions && performance.now() < until) { const to = Math.min(done + 200, run.versions); fillRun(run, sim, done, to); done = to; }
+    if (done < run.versions) { $('busy').textContent = `Playing ${done.toLocaleString('en')} of ${run.versions.toLocaleString('en')}`; setTimeout(step); return; }
+    app.shown = { inputs, seed, sim, run, s: summarise(run, inputs) };
+    app.look.run = -1;
+    drawView(); app.fresh = true;
+    $('busy').textContent = `${run.versions.toLocaleString('en')} versions played`;
+  };
+  step();
+}
+
+// --- Results --------------------------------------------------------------------------
+
+const COLOR = { abroad: 'var(--s1)', job: 'var(--s2)', looking: 'var(--s3)', studying: 'var(--s4)' };
+
+
+function endingsCard(s) {
+  const shown = s.endings.map((e) => ({ ...e, share: e.count / s.versions }));
+  const text = (e) => { const err = 100 * samplingError(e.share, s.versions); return `${outOf100(e.share)}${e.share > 0 && e.share < 1 ? ` ± ${err < 0.95 ? short(Math.max(0.1, err)) : Math.round(err)}` : ''}`; };
+  return card('Where the versions stand in December 2028', 'Out of every 100 versions.',
+    el('div', { class: 'stack', role: 'img', 'aria-label': shown.map((e) => `${e.label}: ${outOf(e.share)}`).join('. ') }, shown.filter((e) => e.count).map((e) => el('div', {
+      style: `flex:${e.share} 1 0;background:${COLOR[e.key]}`, onpointermove: (ev) => showTip(ev.clientX, ev.clientY, e.label, [[outOf(e.share), '', COLOR[e.key]]]), onpointerleave: hideTip }))),
+    el('ul', { class: 'endings' }, shown.map((e) => el('li', {}, el('span', { class: 'key', style: `background:${COLOR[e.key]}` }), el('span', {}, e.label), el('b', { class: 'num' }, text(e))))),
+    el('p', { class: 'quiet', style: 'margin:10px 0 0' }, `The ± only covers chance in playing ${s.versions.toLocaleString('en')} versions. It does not cover wrong assumptions, which can move these figures far more.`));
+}
+
+const tiles = (s, inputs) => el('div', { class: 'tiles' }, mainResults(s, inputs).map((r) => el('div', { class: 'tile' }, el('div', { class: 'label' }, r.label), el('div', { class: 'value num' }, outOf100(r.share), el('small', {}, ' out of 100')))));
+
+function incomeChart(box, s, goal) {
+  const { step, bins } = histogram(s.income2027, 24), digits = step >= 1 ? 0 : step >= 0.1 ? 1 : 2, first = bins[0].from;
+  const columns = bins.map((b, k) => ({ value: b.count / s.versions, edge: true, tick: k % Math.ceil(bins.length / 7) ? '' : short(b.from, digits), name: step ? `${short(b.from, digits)} to ${short(b.to, digits)} million` : million(b.from) }));
+  const at = step ? (goal - first) / step : -1, inside = at >= 0 && at <= bins.length;
+  columnChart(box, { columns, high: Math.max(...columns.map((c) => c.value)), format: (x) => short(x * 100), tell: (c) => outOf(c.value), label: 'How own income in 2027 spreads over the versions', ...(inside ? { goalAt: at, goalText: `Your goal ${short(goal)}` } : {}) });
+  if (!inside) box.append(el('p', { class: 'quiet' }, `Your goal of ${million(goal)} lies outside every version.`));
+}
+
+function programmesCard(s) {
+  if (!s.programmes.length) return null;
+  return card("Master's programmes", 'Out of every 100 versions. The offers rest on chances that are guesses, so read them as what your guesses add up to.',
+    el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Programme'), el('th', { class: 'n' }, 'Application sent'), el('th', { class: 'n' }, 'Funded offer'))),
+      el('tbody', {}, s.programmes.map((p) => el('tr', {}, el('td', {}, p.name), el('td', { class: 'n' }, outOf100(p.applied / s.versions)), el('td', { class: 'n' }, outOf100(p.offers / s.versions))))))));
+}
+
+const DOES = { study: 'study', lessons: 'tutoring', side: 'other paid work', skills: 'job skills', masters: "master's applications", internshipApplications: 'internship applications', jobApplications: 'job applications' };
+
+function lookCard() {
+  const { run, sim, inputs, s } = app.shown, look = app.look;
+  if (look.run < 0) look.run = pickVersion(run, look.state, look.place);
+  const redraw = (focus) => { const fresh = lookCard(); $('look').replaceWith(fresh); fresh.querySelector(focus)?.focus(); };
+  const pick = (cls, label, options, value, put) => el('label', {}, label, ' ', el('select', { class: cls, onchange: (e) => { put(+e.target.value); look.run = -1; redraw(`.${cls}`); } }, options.map(([v, t]) => el('option', { value: v, selected: v === value }, t))));
+  const box = card('Look inside one version', 'One possible course of events, month by month. It is not the likely one. Every version is about as unlikely as any other.',
+    el('div', { class: 'controls' },
+      pick('ending', 'Ending', [[0, 'Any'], ...s.endings.map((e, k) => [k + 1, e.label])], look.state, (v) => { look.state = v; }),
+      pick('place', 'Final savings', [[0.1, 'Low'], [0.5, 'Middle'], [0.9, 'High']], look.place, (v) => { look.place = v; }),
+      el('button', { type: 'button', class: 'another', onclick: () => { look.run = pickVersion(run, look.state, Math.random()); redraw('.another'); } }, 'Another one at random')));
+  box.id = 'look';
+  if (look.run < 0) { box.append(el('p', {}, 'No version ended this way.')); return box; }
+  const v = sim.version(look.run, true), ending = s.endings[v.state - 1];
+  box.append(el('p', {}, el('strong', {}, `Version ${(look.run + 1).toLocaleString('en')}: ${ending.label.toLowerCase()}. `), `Savings at the end: ${million(v.savings[MONTHS - 1])}. Final average: ${short(v.average[MONTHS - 1], 2)}.`),
+    el('ol', { class: 'months' }, story(v).map((m) => {
+      const hours = m.given ? Object.entries(m.given).filter(([, h]) => h >= 0.5).map(([k, h]) => `${DOES[k]} ${Math.round(h)} h`) : [];
+      return el('li', {}, el('span', {}, monthLabel(m.month)), el('div', {}, m.lines.length ? el('ul', {}, m.lines.map((l) => el('li', {}, l))) : null,
+        el('span', { class: 'quiet' }, m.abroad ? 'Abroad.' : [m.working ? 'At the job. ' : '', m.interning ? 'At the internship. ' : '', hours.length ? `A week: ${hours.join(', ')}.` : 'No planned hours.', m.overfull ? ' The week was too full, so hours were cut.' : ''].join(''))),
+      el('div', { class: 'n' }, m.abroad ? '' : `earned ${short(m.income)}`, el('br'), `savings ${short(m.savings)}`));
+    })),
+    el('details', { class: 'table' }, el('summary', {}, 'What this version assumed'), el('div', { class: 'scroll' }, el('table', {}, el('tbody', {}, assumptionRows(v, inputs).map((a) => el('tr', {}, el('td', {}, a.label), el('td', { class: 'n' }, short(a.value, a.value < 10 ? 2 : 1)), el('td', {}, a.unit), el('td', {}, el('div', { class: 'track', role: 'img', 'aria-label': `${Math.round(a.place * 100)}% of the way from your lowest to your highest` }, el('i', { style: `left:${a.place * 100}%` }))))))))));
+  return box;
+}
+
+function drawResults() {
+  const { s, inputs } = app.shown, out = $('output');
+  const open = new Set([...out.querySelectorAll('details')].flatMap((d, k) => (d.open ? [k] : [])));
+  const savings = card('Savings', 'End of each month, in million VND. For versions that leave, the line stays flat after leaving.'), income = card('Own income', 'Tutoring, other work, internship and job, in million VND a month. Family support is not in it. Versions abroad count as 0.');
+  const grade = card('Grade average', 'Out of 10. It moves slowly because the credits behind you weigh in.'), spread = card('Own income in an average month of 2027', 'How many of 100 versions land in each step, in million VND.');
+  const jobs = card('Job offer received by', 'Out of 100 versions, counted up to each month.'), full = card('Months with too full a week', 'Out of 100 versions, how many could not fit the plan that month.');
+  hideTip();
+  out.replaceChildren(endingsCard(s), tiles(s, inputs), el('div', { class: 'pair' }, savings, income), el('div', { class: 'pair' }, grade, spread), el('div', { class: 'pair' }, jobs, full), ...[programmesCard(s)].filter(Boolean), lookCard());
+  const plain = (x) => short(x), fine = (x) => short(x, 2), percent = (x) => outOf100(x);
+  fanChart(savings, { rows: s.fans.savings, format: plain, goal: inputs['goals.savings'], label: 'Spread of savings by month' });
+  fanChart(income, { rows: s.fans.income, format: plain, goal: inputs['goals.income'], label: 'Spread of own income by month' });
+  fanChart(grade, { rows: s.fans.average, format: fine, goal: inputs['goals.grade'], label: 'Spread of the grade average by month' });
+  incomeChart(spread, s, inputs['goals.income']);
+  lineChart(jobs, { values: s.jobByMonth, format: percent, label: 'Share of versions with a job offer by month', what: 'have a job offer' });
+  lineChart(full, { values: s.fullWeeks, format: percent, label: 'Share of versions with an over-full week by month', what: 'could not fit the plan' });
+  out.querySelectorAll('details').forEach((d, k) => { d.open = open.has(k); });
+}
+
+const VIEWS = {
+  results: drawResults,
+  compare: () => drawCompare($('output'), { keepPlans, plansChanged() { keepPlans(); drawView(); } }),
+  rank: () => drawRank($('output'), { goTo }),
+  record: () => drawRecord($('output'), { keepRecord, tell, load: () => $('file').click(), save: () => download(writeRecord(app.record), 'future-simulator-record.json'),
+    useInputs: (f) => swap(parseFile(JSON.stringify({ format: 'future-simulator-inputs', version: 1, inputs: f.inputs }), exampleInputs(), []), `These are the inputs of "${f.name}".`) }),
+};
+const stale = (on) => $('output').classList.toggle('stale', on);
+
+function drawView() {
+  app.viewJob++;
+  if (!app.shown) return;
+  hideTip();
+  VIEWS[app.view]();
+  stale(false);
+}
+
+function setView(name) {
+  app.view = name;
+  for (const b of document.querySelectorAll('.tabs button')) { const on = b.dataset.view === name; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+  $('output').setAttribute('aria-labelledby', `tab-${name}`);
+  drawView();
+}
+
+// --- Start ------------------------------------------------------------------------------
+
+restore();
+restoreRecord();
+addEventListener('storage', (e) => { if (e.key === RECORD_KEY) { restoreRecord(); if (app.view === 'record') drawView(); } }); // a second window of this page
+for (const b of document.querySelectorAll('.tabs button')) {
+  b.addEventListener('click', () => setView(b.dataset.view));
+  b.addEventListener('keydown', (e) => {
+    const next = { ArrowRight: b.nextElementSibling ?? b.parentNode.firstElementChild, ArrowLeft: b.previousElementSibling ?? b.parentNode.lastElementChild }[e.key];
+    if (next) { e.preventDefault(); setView(next.dataset.view); next.focus(); }
+  });
+}
+$('versions').value = String(app.versions);
+$('versions').addEventListener('change', (e) => { app.versions = +e.target.value; schedule(0); });
+$('reseed').addEventListener('click', () => { app.seed = (app.seed % 1e6) + 1; schedule(0); });
+$('load').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', (e) => { const [file] = e.target.files; e.target.value = ''; if (file) loadFile(file); });
+$('save').addEventListener('click', saveFile);
+$('note').addEventListener('click', saveNote);
+$('reset').addEventListener('click', () => swap({ inputs: exampleInputs(), yours: [], plans: examplePlans() }, 'Back to the examples.'));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
+addEventListener('scroll', hideTip, { passive: true });
+drawForm();
+schedule(0);
+
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { buildPage, buildGuide, markdownToHtml, inputsDocument } from '../tools/build.js';
 import { INPUTS } from '../src/registry.js';
 
@@ -55,4 +55,11 @@ test('the guide only names buttons, tabs and inputs that the page has', () => {
   assert.deepEqual(bold.filter((w) => !known(w)), []);
   const first = guide.split('Where to find the ten:')[1].split('When you are done')[0].split('\n').filter((l) => l.startsWith('| ')).slice(1).map((l) => l.split('|')[1].trim());
   assert.deepEqual(first, INPUTS.filter((i) => i.first).sort((a, b) => a.first - b.first).map((i) => i.label));
+});
+
+test('the ready pages in dist are the ones the sources build', (t) => {
+  const ready = (name) => new URL(`../dist/${name}`, import.meta.url);
+  if (!existsSync(ready('Guide.html'))) return t.skip('nothing built yet');
+  assert.ok(readFileSync(ready('Future Simulator.html'), 'utf8') === page, 'run npm run build');
+  assert.ok(readFileSync(ready('Guide.html'), 'utf8') === buildGuide(), 'run npm run build');
 });

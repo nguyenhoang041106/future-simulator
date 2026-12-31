@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# The ready pages are left out of the "Source code" folder in the ZIP, which holds them already.
+dist export-ignore
